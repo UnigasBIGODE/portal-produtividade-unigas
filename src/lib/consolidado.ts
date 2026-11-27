@@ -31,6 +31,8 @@ export async function exportarConsolidado(dados: Dados, f: Filtros, w: Janela, g
           'Custo total (R$)': r2(r.tot),
           'Custo por EXEC (R$)': r2(r.cpe),
           'Custo absorvido NEXEC (R$)': r2(r.desperdicio),
+          'Receita EXEC (R$)': r2(r.receita),
+          'Margem (R$)': r2(r.margem),
           'Meta CI': r.meta ? Math.round(r.meta) : '',
           'Atingimento meta (%)': r2(r.at),
           'Principal motivo NEXEC': maior(r.motivos)?.[0] ?? '',
@@ -39,7 +41,7 @@ export async function exportarConsolidado(dados: Dados, f: Filtros, w: Janela, g
       );
   }
   const rec = calcular(dados, f, w);
-  const notas = rec.nf.map((n) => ({ Nota: n.n, Data: fmtD(n.d), Contrato: n.c, Status: n.s, 'Tipo de serviço': n.t, Cidade: n.ci, Gasista: n.g, Seguimento: n.sg, 'Motivo NEXEC': n.m }));
+  const notas = rec.nf.map((n) => ({ Nota: n.n, Data: fmtD(n.d), Contrato: n.c, Status: n.s, 'Tipo de serviço': n.t, Cidade: n.ci, Gasista: n.g, Seguimento: n.sg, 'Motivo NEXEC': n.m, 'Preço Comgás (R$)': Number.isFinite(n.v) ? n.v : '' }));
   await exportarExcel(
     [
       { nome: 'Consolidado', linhas },

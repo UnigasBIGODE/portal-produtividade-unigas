@@ -231,3 +231,47 @@ export function BarrasHorizontais({ grupos, modo, ativo, onClick, rotulo }: { gr
     </div>
   );
 }
+
+// ---------------------------------------------------------------- receita x custo por segmento
+
+export interface PontoResultado {
+  chave: string;
+  receita: number;
+  custo: number;
+  margem: number;
+  exec: number;
+  semPreco: number;
+}
+
+export function ResultadoChart({ pontos, ativo, onClick }: { pontos: PontoResultado[]; ativo: string | null; onClick?: (k: string) => void }) {
+  const g = useId().replace(/:/g, '');
+  return (
+    <div className="h-[300px]" role="img" aria-label="Receita, custo e margem por segmento">
+      <ResponsiveContainer>
+        <ComposedChart data={pontos} margin={{ top: 10, right: 6, left: 6, bottom: 0 }} barGap={4}>
+          <defs><Gradiente id={g} /></defs>
+          <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 3" />
+          <XAxis dataKey="chave" {...eixo} interval={0} tickFormatter={(v: string) => (v.length > 14 ? v.slice(0, 13) + '…' : v)} />
+          <YAxis {...eixo} tickFormatter={(v) => fmtBRLCurto(v)} width={70} />
+          <Tooltip
+            cursor={{ fill: 'rgb(var(--fg) / 0.04)' }}
+            content={
+              <Dica
+                formatar={(v: number) => fmtBRL(v)}
+                rodape={(x: PontoResultado) => `Margem ${x.receita ? fmtP((x.margem / x.receita) * 100) : '—'} · ${fmtInt(x.exec)} EXEC${x.semPreco ? ` · ${fmtInt(x.semPreco)} sem preço` : ''}`}
+              />
+            }
+          />
+          <Legend formatter={legenda} iconType="circle" iconSize={8} />
+          <Bar dataKey="receita" name="Receita (EXEC)" fill={BRAND} radius={[5, 5, 0, 0]} maxBarSize={34} cursor="pointer" onClick={(d: { chave?: string }) => d.chave && onClick?.(d.chave)} animationDuration={900}>
+            {pontos.map((d) => <Cell key={d.chave} fillOpacity={ativo && ativo !== d.chave ? 0.3 : 1} />)}
+          </Bar>
+          <Bar dataKey="custo" name="Custo rateado" fill={`url(#${g})`} radius={[5, 5, 0, 0]} maxBarSize={34} cursor="pointer" onClick={(d: { chave?: string }) => d.chave && onClick?.(d.chave)} animationDuration={900}>
+            {pontos.map((d) => <Cell key={d.chave} fillOpacity={ativo && ativo !== d.chave ? 0.3 : 1} />)}
+          </Bar>
+          <Line dataKey="margem" name="Margem" stroke="rgb(var(--success))" strokeWidth={2} dot={{ r: 3.5, fill: 'rgb(var(--card))', stroke: 'rgb(var(--success))', strokeWidth: 2 }} animationBegin={300} animationDuration={1300} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

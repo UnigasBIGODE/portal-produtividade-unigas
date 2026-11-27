@@ -65,3 +65,19 @@ Logins da demonstração: `admin@unigas.demo` / `Admin1234`, `interior@unigas.de
 ## Créditos
 
 Design system e componentes do Portal NC Unigás. Coordenadas dos municípios: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros) (MIT). Mapa © colaboradores do OpenStreetMap. Logo e nome Unigás são da Unigás.
+
+## Contratos dos gasistas (INTERIOR × VALE)
+
+Quando a planilha não tem a coluna **CONTRATO**, a importação decide o contrato nesta ordem:
+1. coluna CONTRATO da planilha;
+2. cadastro em **Administração › Gasistas e contratos**;
+3. cidade da nota (municípios da RM Vale do Paraíba e Litoral Norte = VALE);
+4. INTERIOR.
+
+Em *Gasistas e contratos*, "Salvar e corrigir notas já importadas" regrava o contrato das notas e dos custos já existentes.
+
+## Preços Comgás e receita
+
+Em **Administração › Preços Comgás** cadastre quanto a Comgás paga por tipo de serviço (com exceções opcionais por contrato e vigência).
+Receita = notas EXEC × preço; Receita não realizada = NEXEC × preço; Margem = receita − custo operacional.
+Também é possível importar uma planilha (Formato 3) com as colunas `TIPO DE SERVIÇO`, `VALOR` e, opcionalmente, `CONTRATO`, `INÍCIO` e `FIM`.

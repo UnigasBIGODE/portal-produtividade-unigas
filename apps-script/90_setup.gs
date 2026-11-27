@@ -88,6 +88,15 @@ function gerarDadosExemplo(ciclos) {
   _memo = {};
   acaoImportarCustos_(admin, { linhas: custos });
   _memo = {};
+  // preços de exemplo (LIGAÇÃO COMERCIAL fica sem preço de propósito, para mostrar o aviso)
+  acaoImportarPrecos_(admin, { linhas: [
+    { tipo: 'TROCA DE MEDIDOR', valor: 95 }, { tipo: 'TROCA DE REGULADOR', valor: 70 },
+    { tipo: 'INSTALAÇÃO DE SENSOR', valor: 120 }, { tipo: 'MANUTENÇÃO DE SENSOR', valor: 60 },
+    { tipo: 'CORTE POR INADIMPLÊNCIA', valor: 45 }, { tipo: 'RELIGAÇÃO', valor: 40 },
+    { tipo: 'ATENDIMENTO EMERGENCIAL', valor: 85 }, { tipo: 'VERIFICAÇÃO DE VAZAMENTO', valor: 65 },
+    { tipo: 'VERIFICAÇÃO DE VAZAMENTO', contrato: 'VALE', valor: 72 }, { tipo: 'VISTORIA COMERCIAL', valor: 110 },
+  ] });
+  _memo = {};
   acaoRegistrarImportacao_(admin, { tipo: 'notas', arquivo: 'dados_de_exemplo.xlsx', linhas: linhas.length, novas: linhas.length, atualizadas: 0, ignoradas: 0 });
   _memo = {};
   var u = lerTabela_('Usuarios', true);

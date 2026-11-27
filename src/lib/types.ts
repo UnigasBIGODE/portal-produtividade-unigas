@@ -49,6 +49,8 @@ export interface Nota {
   g: string; // gasista
   sg: string; // seguimento
   m: string; // motivo NEXEC
+  /** Valor unitário pago pela Comgás por este tipo de serviço (NaN = sem preço cadastrado). */
+  v: number;
   _q?: string;
 }
 
@@ -74,6 +76,7 @@ export interface DadosBrutos {
   dic: string[];
   linhas: [string, string, 0 | 1, 0 | 1, number, number, number, number, number][];
   custos: Custo[];
+  precos: Preco[];
   geradoEm: string;
   config: ConfigPublica;
 }
@@ -83,7 +86,20 @@ export interface Dados {
   ate: string;
   notas: Nota[];
   custos: Custo[];
+  precos: Preco[];
   geradoEm: string;
+}
+
+/** Valor pago pela Comgás por tipo de serviço (contrato e vigência opcionais). */
+export interface Preco {
+  id: string;
+  tipo: string;
+  contrato: '' | Contrato;
+  valor: number;
+  inicio: string;
+  fim: string;
+  atualizado_em?: string;
+  atualizado_por?: string;
 }
 
 export interface Gasista {

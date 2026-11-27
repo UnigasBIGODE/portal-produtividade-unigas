@@ -14,6 +14,8 @@ const Municipios = lazy(() => import('./pages/Municipios'));
 const Conta = lazy(() => import('./pages/Conta'));
 const Importar = lazy(() => import('./pages/admin/Importar'));
 const Custos = lazy(() => import('./pages/admin/Custos'));
+const Precos = lazy(() => import('./pages/admin/Precos'));
+const GasistasContratos = lazy(() => import('./pages/admin/GasistasContratos'));
 const Usuarios = lazy(() => import('./pages/admin/Usuarios'));
 const MunicipiosAdmin = lazy(() => import('./pages/admin/MunicipiosAdmin'));
 const Configuracoes = lazy(() => import('./pages/admin/Configuracoes'));
@@ -54,6 +56,8 @@ export default function App() {
             <Route index element={<Navigate to="importar" replace />} />
             <Route path="importar" element={<Importar />} />
             <Route path="custos" element={<Custos />} />
+            <Route path="precos" element={<Precos />} />
+            <Route path="gasistas" element={<GasistasContratos />} />
             <Route path="usuarios" element={<Usuarios />} />
             <Route path="municipios" element={<MunicipiosAdmin />} />
             <Route path="configuracoes" element={<Configuracoes />} />

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, ClipboardPaste, FileSpreadsheet, History, Trash2, Upload, Wallet } from 'lucide-react';
 import { api, mensagemErro } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import { useTitulo } from '@/hooks/queries';
+import { useGasistas, useTitulo } from '@/hooks/queries';
 import { analisarTabela, lerArquivo, lerTexto, ROTULO_CAMPO, type Analise, type Padroes } from '@/lib/importacao';
 import { ciclo, fmtD, hoje } from '@/lib/datas';
 import { fmtBRL, fmtDataHora, fmtInt } from '@/lib/utils';
@@ -22,7 +22,12 @@ export default function Importar() {
   const toast = useToast();
   const dia = config?.cicloDia ?? 16;
   const cy = ciclo(hoje(), dia);
-  const [padroes, setPadroes] = useState<Padroes>({ contrato: 'INTERIOR', data: hoje(), vigencia: cy });
+  const gasistas = useGasistas();
+  const [padroesBase, setPadroes] = useState<Padroes>({ contrato: 'AUTO', data: hoje(), vigencia: cy });
+  const padroes = useMemo<Padroes>(
+    () => ({ ...padroesBase, contratoGasista: new Map((gasistas.data ?? []).filter((g) => g.contrato === 'INTERIOR' || g.contrato === 'VALE').map((g) => [g.nome, g.contrato as Contrato])) }),
+    [padroesBase, gasistas.data],
+  );
   const [fontes, setFontes] = useState<{ nome: string; linhas: unknown[][] }[]>([]);
   const [colado, setColado] = useState('');
   const [modo, setModo] = useState<'mesclar' | 'substituirPeriodo'>('mesclar');
@@ -33,9 +38,10 @@ export default function Importar() {
   const hist = useQuery({ queryKey: ['importacoes'], queryFn: () => api<Importacao[]>('importacoes') });
 
   const analises: Analise[] = useMemo(() => [...fontes, ...(colado.trim() ? [{ nome: 'Texto colado', linhas: lerTexto(colado) }] : [])].map((f) => analisarTabela(f.nome, f.linhas, padroes)), [fontes, colado, padroes]);
-  const validas = analises.filter((a) => a.tipo && !a.erro && (a.notas.length || a.custos.length));
+  const validas = analises.filter((a) => a.tipo && !a.erro && (a.notas.length || a.custos.length || a.precos.length));
   const totalNotas = validas.reduce((s, a) => s + a.notas.length, 0);
   const totalCustos = validas.reduce((s, a) => s + a.custos.length, 0);
+  const totalPrecos = validas.reduce((s, a) => s + a.precos.length, 0);
 
   async function abrir(files: FileList | File[]) {
     const lidas: { nome: string; linhas: unknown[][] }[] = [];
@@ -74,19 +80,28 @@ export default function Importar() {
         ca = r.atualizadas;
         ignoradas += r.ignoradas;
       }
+      let pn = 0, pa = 0;
+      const precos = validas.flatMap((a) => a.precos);
+      if (precos.length) {
+        setProgresso({ feito: 0, total: precos.length, rotulo: 'Enviando preços' });
+        const r = await api<{ novas: number; atualizadas: number; ignoradas: number }>('importarPrecos', { linhas: precos });
+        pn = r.novas;
+        pa = r.atualizadas;
+        ignoradas += r.ignoradas;
+      }
       const datas = validas.flatMap((a) => [a.de, a.ate]).filter(Boolean).sort();
       await api('registrarImportacao', {
-        tipo: notas.length && custos.length ? 'notas + custos' : notas.length ? 'notas' : 'custos',
+        tipo: [notas.length && 'notas', custos.length && 'custos', precos.length && 'preços'].filter(Boolean).join(' + '),
         arquivo: validas.map((a) => a.nome).join(', ').slice(0, 300),
-        linhas: notas.length + custos.length,
-        novas: novas + cn,
-        atualizadas: atualizadas + ca,
+        linhas: notas.length + custos.length + precos.length,
+        novas: novas + cn + pn,
+        atualizadas: atualizadas + ca + pa,
         ignoradas,
         de: datas[0],
         ate: datas[datas.length - 1],
       });
       setResultado(
-        [notas.length && `${fmtInt(novas)} notas novas, ${fmtInt(atualizadas)} atualizadas${removidas ? `, ${fmtInt(removidas)} removidas antes` : ''}`, custos.length && `${fmtInt(cn)} custos novos, ${fmtInt(ca)} atualizados`, ignoradas && `${fmtInt(ignoradas)} linhas ignoradas`].filter(Boolean).join(' · '),
+        [notas.length && `${fmtInt(novas)} notas novas, ${fmtInt(atualizadas)} atualizadas${removidas ? `, ${fmtInt(removidas)} removidas antes` : ''}`, custos.length && `${fmtInt(cn)} custos novos, ${fmtInt(ca)} atualizados`, precos.length && `${fmtInt(pn)} preços novos, ${fmtInt(pa)} atualizados`, ignoradas && `${fmtInt(ignoradas)} linhas ignoradas`].filter(Boolean).join(' · '),
       );
       setFontes([]);
       setColado('');
@@ -128,21 +143,22 @@ export default function Importar() {
         <Card className="p-5">
           <CardHeader title="Valores padrão" description="Usados só quando a planilha não tem a coluna correspondente." />
           <div className="mt-4 space-y-3">
-            <Field label="Contrato (sem coluna CONTRATO)">
-              <Select value={padroes.contrato} onChange={(e) => setPadroes({ ...padroes, contrato: e.target.value as Contrato })}>
+            <Field label="Contrato (sem coluna CONTRATO)" hint={padroes.contrato === 'AUTO' ? 'Usa o contrato cadastrado do gasista; sem cadastro, a cidade (Vale do Paraíba = VALE); senão INTERIOR.' : undefined}>
+              <Select value={padroes.contrato} onChange={(e) => setPadroes({ ...padroesBase, contrato: e.target.value as Padroes['contrato'] })}>
+                <option value="AUTO">Automático (gasista e cidade)</option>
                 <option value="INTERIOR">INTERIOR</option>
                 <option value="VALE">VALE</option>
               </Select>
             </Field>
             <Field label="Data das notas (sem coluna de data)">
-              <Input type="date" value={padroes.data} onChange={(e) => setPadroes({ ...padroes, data: e.target.value || hoje() })} />
+              <Input type="date" value={padroes.data} onChange={(e) => setPadroes({ ...padroesBase, data: e.target.value || hoje() })} />
             </Field>
             <div className="grid grid-cols-2 gap-2">
               <Field label="Vigência dos custos: de">
-                <Input type="date" value={padroes.vigencia.de} onChange={(e) => setPadroes({ ...padroes, vigencia: { ...padroes.vigencia, de: e.target.value } })} />
+                <Input type="date" value={padroes.vigencia.de} onChange={(e) => setPadroes({ ...padroesBase, vigencia: { ...padroes.vigencia, de: e.target.value } })} />
               </Field>
               <Field label="até">
-                <Input type="date" value={padroes.vigencia.ate} onChange={(e) => setPadroes({ ...padroes, vigencia: { ...padroes.vigencia, ate: e.target.value } })} />
+                <Input type="date" value={padroes.vigencia.ate} onChange={(e) => setPadroes({ ...padroesBase, vigencia: { ...padroes.vigencia, ate: e.target.value } })} />
               </Field>
             </div>
             <Field label="Notas já existentes" hint={modo === 'mesclar' ? 'Nota com o mesmo número é atualizada (vale o status mais recente).' : 'Apaga as notas das mesmas datas e contratos do arquivo e grava as novas. Use quando a planilha não tem número de nota.'}>
@@ -161,7 +177,7 @@ export default function Importar() {
             {analises.map((a, i) => (
               <Card key={a.nome + i} className="p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tom={a.erro ? 'danger' : a.tipo === 'notas' ? 'neutral' : 'warning'}>{a.erro ? 'Não reconhecida' : a.tipo === 'notas' ? 'Base de notas' : 'Custos por gasista'}</Badge>
+                  <Badge tom={a.erro ? 'danger' : a.tipo === 'notas' ? 'neutral' : a.tipo === 'precos' ? 'success' : 'warning'}>{a.erro ? 'Não reconhecida' : a.tipo === 'notas' ? 'Base de notas' : a.tipo === 'precos' ? 'Preços Comgás' : 'Custos por gasista'}</Badge>
                   <p className="min-w-0 flex-1 truncate text-[14px] font-semibold">{a.nome}</p>
                   {a.nome !== 'Texto colado' && (
                     <Button size="sm" variant="ghost" onClick={() => setFontes((x) => x.filter((f) => f.nome !== a.nome))} aria-label={`Remover ${a.nome}`}>
@@ -178,6 +194,10 @@ export default function Importar() {
                         <>
                           <b className="text-fg">{fmtInt(a.notas.length)}</b> notas · EXEC {fmtInt(a.notas.filter((n) => n[2] === 'EXEC').length)} · NEXEC {fmtInt(a.notas.filter((n) => n[2] === 'NEXEC').length)} · {fmtInt(new Set(a.notas.map((n) => n[5])).size)} gasistas · de <b className="text-fg">{fmtD(a.de)}</b> a <b className="text-fg">{fmtD(a.ate)}</b>
                         </>
+                      ) : a.tipo === 'precos' ? (
+                        <>
+                          <b className="text-fg">{fmtInt(a.precos.length)}</b> preços por tipo de serviço · de {fmtBRL(Math.min(...a.precos.map((p) => p.valor)))} a {fmtBRL(Math.max(...a.precos.map((p) => p.valor)))}
+                        </>
                       ) : (
                         <>
                           <b className="text-fg">{fmtInt(a.custos.length)}</b> lançamentos · total {fmtBRL(a.custos.reduce((s, c) => s + c.salario + c.combustivel + c.pedagio + c.outras, 0))} · vigências de {fmtD(a.de)} a {fmtD(a.ate)}
@@ -192,9 +212,16 @@ export default function Importar() {
                         </span>
                       ))}
                     </div>
+                    {(a.porCadastro > 0 || a.porCidade > 0) && (
+                      <Aviso tom="info" className="mt-2 text-[12.5px]">
+                        Sem coluna CONTRATO: {a.porCadastro > 0 && <>{fmtInt(a.porCadastro)} linhas pelo <b>cadastro do gasista</b></>}
+                        {a.porCadastro > 0 && a.porCidade > 0 && ' · '}
+                        {a.porCidade > 0 && <>{fmtInt(a.porCidade)} como <b>VALE pela cidade</b></>}. Confira em Administração › Gasistas e contratos.
+                      </Aviso>
+                    )}
                     {(a.semContrato > 0 || a.semData > 0 || a.semVigencia > 0) && (
                       <Aviso tom="warning" className="mt-2 text-[12.5px]">
-                        {a.semContrato > 0 && <>Sem coluna CONTRATO: {fmtInt(a.semContrato)} linhas vão para <b>{padroes.contrato}</b>. </>}
+                        {a.semContrato > 0 && <>Sem coluna CONTRATO: {fmtInt(a.semContrato)} linhas vão para <b>{padroes.contrato === 'AUTO' ? 'INTERIOR' : padroes.contrato}</b>{padroes.contrato === 'AUTO' && ' (gasista sem cadastro e cidade fora do Vale)'}. </>}
                         {a.semData > 0 && <>{fmtInt(a.semData)} notas sem data legível ficam em <b>{fmtD(padroes.data)}</b>. </>}
                         {a.semVigencia > 0 && <>{fmtInt(a.semVigencia)} custos sem Início/Fim usam a vigência <b>{fmtD(padroes.vigencia.de)} a {fmtD(padroes.vigencia.ate)}</b>.</>}
                       </Aviso>
@@ -205,7 +232,7 @@ export default function Importar() {
             ))}
             <div className="flex flex-wrap items-center gap-3">
               <Button variant="brand" size="lg" disabled={!validas.length || !!progresso} loading={!!progresso} onClick={importar}>
-                <Upload className="h-4 w-4" /> Importar {totalNotas ? `${fmtInt(totalNotas)} notas` : ''}{totalNotas && totalCustos ? ' e ' : ''}{totalCustos ? `${fmtInt(totalCustos)} custos` : ''}
+                <Upload className="h-4 w-4" /> Importar {[totalNotas && `${fmtInt(totalNotas)} notas`, totalCustos && `${fmtInt(totalCustos)} custos`, totalPrecos && `${fmtInt(totalPrecos)} preços`].filter(Boolean).join(' e ')}
               </Button>
               {progresso && (
                 <div className="min-w-[240px] flex-1">
@@ -233,6 +260,10 @@ export default function Importar() {
         <Card className="p-5">
           <CardHeader title={<span className="inline-flex items-center gap-2"><Wallet className="h-4 w-4" /> Formato 2 · Custos por gasista</span>} description="Uma linha por gasista e vigência (ex.: um ciclo)." />
           <p className="mt-3 font-mono text-[12px] text-muted">GASISTA · CONTRATO · Início · Fim · Salário/Encargos · Combustível · Pedágio · Outras Despesas · Meta CI</p>
+        </Card>
+        <Card className="p-5 lg:col-span-2">
+          <CardHeader title="Formato 3 · Preços Comgás" description="Valor pago por tipo de serviço. Contrato e vigência são opcionais (vazio = vale para os dois contratos e sempre)." />
+          <p className="mt-3 font-mono text-[12px] text-muted">TIPO DE SERVIÇO · VALOR · [CONTRATO] · [Início] · [Fim]</p>
         </Card>
       </section>
 

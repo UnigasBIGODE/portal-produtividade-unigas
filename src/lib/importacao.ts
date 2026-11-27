@@ -5,6 +5,7 @@
 import { lerData } from './datas';
 import { lerNumeroBR } from './utils';
 import type { Contrato } from './types';
+import { ehCidadeDoVale } from './regioes';
 
 export const ALIASES: Record<string, string[]> = {
   nota: ['nota', 'n nota', 'no nota', 'numero nota', 'numero da nota', 'nota de servico', 'nota servico', 'n da nota', 'ordem'],
@@ -24,8 +25,9 @@ export const ALIASES: Record<string, string[]> = {
   ped: ['pedagio', 'gasto pedagio', 'gasto com pedagio'],
   out: ['outras', 'outras despesas', 'outras despesas operacionais', 'outras desp', 'outros', 'despesas operacionais'],
   meta: ['meta', 'meta ci', 'ci', 'produtividade esperada', 'meta ci produtividade esperada'],
+  valor: ['valor', 'preco', 'valor unitario', 'preco unitario', 'valor comgas', 'valor pago', 'valor por servico', 'preco comgas', 'tarifa', 'valor r'],
 };
-export const ROTULO_CAMPO: Record<string, string> = { nota: 'Nota', status: 'Status', d: 'Data', tipo: 'Tipo de serviço', cidade: 'Cidade', gas: 'Gasista', seg: 'Seguimento', mot: 'Motivo NEXEC', contrato: 'Contrato', ini: 'Início', fim: 'Fim', periodo: 'Período', sal: 'Salário', comb: 'Combustível', ped: 'Pedágio', out: 'Outras', meta: 'Meta CI' };
+export const ROTULO_CAMPO: Record<string, string> = { nota: 'Nota', status: 'Status', d: 'Data', tipo: 'Tipo de serviço', cidade: 'Cidade', gas: 'Gasista', seg: 'Seguimento', mot: 'Motivo NEXEC', contrato: 'Contrato', ini: 'Início', fim: 'Fim', periodo: 'Período', valor: 'Valor', sal: 'Salário', comb: 'Combustível', ped: 'Pedágio', out: 'Outras', meta: 'Meta CI' };
 
 const norm = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const up = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
@@ -90,9 +92,17 @@ export interface LinhaCusto {
   meta: number;
 }
 
+export interface LinhaPreco {
+  tipo: string;
+  contrato: '' | Contrato;
+  valor: number;
+  inicio: string;
+  fim: string;
+}
+
 export interface Analise {
   nome: string;
-  tipo: 'notas' | 'custos' | null;
+  tipo: 'notas' | 'custos' | 'precos' | null;
   erro?: string;
   mapa: Record<string, number>;
   cabecalho: unknown[];
@@ -103,19 +113,25 @@ export interface Analise {
   semData: number;
   semContrato: number;
   semVigencia: number;
+  porCadastro: number;
+  porCidade: number;
+  precos: LinhaPreco[];
   de: string;
   ate: string;
 }
 
 export interface Padroes {
-  contrato: Contrato;
+  /** 'AUTO' = cadastro do gasista, depois a cidade (Vale do Paraíba = VALE), depois INTERIOR. */
+  contrato: Contrato | 'AUTO';
+  /** Contrato cadastrado de cada gasista (Administração › Gasistas e contratos). */
+  contratoGasista?: Map<string, Contrato>;
   data: string;
   vigencia: { de: string; ate: string };
 }
 
 /** Analisa uma tabela (linhas × colunas) e devolve as linhas normalizadas. */
 export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): Analise {
-  const r: Analise = { nome, tipo: null, mapa: {}, cabecalho: [], linhaCabecalho: -1, notas: [], custos: [], ignoradas: 0, semData: 0, semContrato: 0, semVigencia: 0, de: '', ate: '' };
+  const r: Analise = { nome, tipo: null, mapa: {}, cabecalho: [], linhaCabecalho: -1, notas: [], custos: [], precos: [], ignoradas: 0, semData: 0, semContrato: 0, semVigencia: 0, porCadastro: 0, porCidade: 0, de: '', ate: '' };
   linhas = linhas.filter((l) => l.some((c) => String(c ?? '').trim() !== ''));
   let melhor = 0;
   for (let i = 0; i < Math.min(15, linhas.length); i++) {
@@ -131,13 +147,39 @@ export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): A
   if (melhor < 2) return { ...r, erro: 'Cabeçalhos não reconhecidos.' };
   const m = r.mapa;
   const temCusto = ['sal', 'comb', 'ped', 'out'].some((k) => m[k] !== undefined);
-  r.tipo = m.status !== undefined ? 'notas' : temCusto && m.gas !== undefined ? 'custos' : null;
-  if (!r.tipo) return { ...r, erro: 'Falta a coluna de Status (EXEC/NEXEC) para notas, ou Gasista + Salário/Combustível/Pedágio para custos.' };
+  r.tipo = m.status !== undefined ? 'notas' : temCusto && m.gas !== undefined ? 'custos' : m.valor !== undefined && m.tipo !== undefined && m.gas === undefined ? 'precos' : null;
+  if (!r.tipo) return { ...r, erro: 'Falta a coluna de Status (EXEC/NEXEC) para notas, Gasista + Salário/Combustível/Pedágio para custos, ou Tipo de serviço + Valor para a tabela de preços.' };
   if (r.tipo === 'notas' && m.gas === undefined) return { ...r, erro: 'A base de notas precisa da coluna GASISTA.' };
   const cel = (l: unknown[], k: string) => (m[k] === undefined ? '' : l[m[k]]);
   for (const l of linhas.slice(r.linhaCabecalho + 1)) {
     const cLido = m.contrato !== undefined ? contratoDe(cel(l, 'contrato'), null) : null;
-    const c = cLido ?? p.contrato;
+    let c: Contrato = cLido ?? (p.contrato === 'AUTO' ? 'INTERIOR' : p.contrato);
+    let origem: 'coluna' | 'cadastro' | 'cidade' | 'padrao' = cLido ? 'coluna' : 'padrao';
+    if (!cLido && p.contrato === 'AUTO' && r.tipo !== 'precos') {
+      const doCadastro = p.contratoGasista?.get(up(cel(l, 'gas')));
+      if (doCadastro) {
+        c = doCadastro;
+        origem = 'cadastro';
+      } else if (r.tipo === 'notas' && ehCidadeDoVale(String(cel(l, 'cidade') ?? ''))) {
+        c = 'VALE';
+        origem = 'cidade';
+      }
+    }
+    const contar = () => {
+      if (origem === 'cadastro') r.porCadastro++;
+      else if (origem === 'cidade') r.porCidade++;
+      else if (origem === 'padrao') r.semContrato++;
+    };
+    if (r.tipo === 'precos') {
+      const tipo = up(cel(l, 'tipo'));
+      const valor = lerNumeroBR(cel(l, 'valor'));
+      if (!tipo || !(valor > 0)) {
+        r.ignoradas++;
+        continue;
+      }
+      r.precos.push({ tipo, contrato: cLido ?? '', valor, inicio: lerData(cel(l, 'ini')) ?? '', fim: lerData(cel(l, 'fim')) ?? '' });
+      continue;
+    }
     if (r.tipo === 'notas') {
       const st = norm(cel(l, 'status'));
       const s = /\bnexec\b|n exec|nao exec/.test(st) || st.startsWith('nexec') ? 'NEXEC' : st.includes('exec') ? 'EXEC' : null;
@@ -145,7 +187,7 @@ export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): A
         r.ignoradas++;
         continue;
       }
-      if (!cLido) r.semContrato++;
+      contar();
       let d = m.d !== undefined ? lerData(cel(l, 'd')) : null;
       if (!d) {
         d = p.data;
@@ -160,7 +202,7 @@ export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): A
         r.ignoradas++;
         continue;
       }
-      if (!cLido) r.semContrato++;
+      contar();
       let de = lerData(cel(l, 'ini')), ate = lerData(cel(l, 'fim'));
       if ((!de || !ate) && txt(cel(l, 'periodo'))) {
         const v = lerPeriodo(cel(l, 'periodo'), p.data);

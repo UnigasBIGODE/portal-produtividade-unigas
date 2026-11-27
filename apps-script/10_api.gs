@@ -31,6 +31,10 @@ var ACOES = {
   usuarios: { admin: true, fn: acaoUsuarios_ },
   salvarUsuario: { admin: true, fn: acaoSalvarUsuario_ },
   salvarConfig: { admin: true, fn: acaoSalvarConfig_ },
+  precos: { fn: acaoPrecos_ },
+  salvarPrecos: { admin: true, fn: acaoSalvarPrecos_ },
+  importarPrecos: { admin: true, fn: acaoImportarPrecos_ },
+  salvarContratosGasistas: { admin: true, fn: acaoSalvarContratosGasistas_ },
 };
 
 function doPost(e) {

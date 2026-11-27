@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { Anexo, Custo, Gasista, MunicipioManual } from '@/lib/types';
+import type { Anexo, Custo, Gasista, MunicipioManual, Preco } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
 export function useDebounce<T>(valor: T, ms = 400) {
@@ -65,4 +65,9 @@ export function useMunicipiosManuais() {
 export function useCustos() {
   const { usuario } = useAuth();
   return useQuery({ queryKey: ['custos', usuario?.id], queryFn: () => api<Custo[]>('custos'), staleTime: 60_000, enabled: !!usuario });
+}
+
+export function usePrecos() {
+  const { usuario } = useAuth();
+  return useQuery({ queryKey: ['precos', usuario?.id], queryFn: () => api<Preco[]>('precos'), staleTime: 60_000, enabled: !!usuario });
 }

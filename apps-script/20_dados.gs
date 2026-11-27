@@ -58,7 +58,7 @@ function acaoDados_(u, p) {
   var custos = lerTabela_('Custos').linhas
     .filter(function (c) { return permitidos.indexOf(c.contrato) >= 0 && iso_(c.inicio) <= ate && iso_(c.fim) >= de; })
     .map(custoPublico_);
-  return { de: de, ate: ate, dic: dic, linhas: linhas, custos: custos, geradoEm: agoraIso_(), config: configPublica_() };
+  return { de: de, ate: ate, dic: dic, linhas: linhas, custos: custos, precos: acaoPrecos_(), geradoEm: agoraIso_(), config: configPublica_() };
 }
 
 // ---------------------------------------------------------------- importação de notas
@@ -400,4 +400,124 @@ function acaoExcluirAnexo_(u, p) {
   t.linhas = t.linhas.filter(function (x) { return x.id !== p.id; });
   gravarTabela_(t);
   return acaoAnexos_(u, { gasista: a.gasista });
+}
+
+
+// ---------------------------------------------------------------- tabela de preços da Comgás (por tipo de serviço)
+
+function precoPublico_(p) {
+  return { id: p.id, tipo: texto_(p.tipo).toUpperCase(), contrato: contratoValido_(p.contrato), valor: num_(p.valor), inicio: iso_(p.inicio), fim: iso_(p.fim), atualizado_em: texto_(p.atualizado_em), atualizado_por: p.atualizado_por || '' };
+}
+
+function acaoPrecos_() {
+  return lerTabela_('Precos').linhas.map(precoPublico_);
+}
+
+function validarPreco_(p) {
+  var r = { tipo: texto_(p.tipo).toUpperCase(), contrato: contratoValido_(p.contrato), valor: num_(p.valor), inicio: iso_(p.inicio), fim: iso_(p.fim) };
+  if (!r.tipo) throw Erro_('Cada preço precisa do tipo de serviço.', 'VALIDACAO');
+  if (!(r.valor >= 0)) throw Erro_('Valor inválido para ' + r.tipo + '.', 'VALIDACAO');
+  if (r.inicio && r.fim && r.inicio > r.fim) { var x = r.inicio; r.inicio = r.fim; r.fim = x; }
+  return r;
+}
+
+function gravarPrecos_(t) {
+  t.linhas.forEach(function (c) {
+    c.inicio = c.inicio ? "'" + iso_(c.inicio) : '';
+    c.fim = c.fim ? "'" + iso_(c.fim) : '';
+  });
+  gravarTabela_(t);
+  _memo['t:Precos'] = null;
+}
+
+/** Edição pela tela de preços: { salvar: [preco], excluir: [id] } */
+function acaoSalvarPrecos_(u, p) {
+  var t = lerTabela_('Precos', true), agora = agoraIso_();
+  var excluir = {};
+  (p.excluir || []).forEach(function (id) { excluir[id] = true; });
+  t.linhas = t.linhas.filter(function (c) { return !excluir[c.id]; });
+  (p.salvar || []).forEach(function (c) {
+    var v = validarPreco_(c);
+    var alvo = c.id ? t.linhas.filter(function (x) { return x.id === c.id; })[0] : null;
+    if (!alvo) { alvo = { id: c.id || uuid_() }; t.linhas.push(alvo); }
+    Object.keys(v).forEach(function (k) { alvo[k] = v[k]; });
+    alvo.atualizado_em = agora;
+    alvo.atualizado_por = u.nome;
+  });
+  gravarPrecos_(t);
+  novaVersaoDados_();
+  return acaoPrecos_();
+}
+
+/** Planilha de preços: substitui o preço com o mesmo tipo + contrato + início. */
+function acaoImportarPrecos_(u, p) {
+  var t = lerTabela_('Precos', true), agora = agoraIso_(), novas = 0, atualizadas = 0, ignoradas = 0, pos = {};
+  t.linhas.forEach(function (c, i) { pos[[texto_(c.tipo).toUpperCase(), contratoValido_(c.contrato), iso_(c.inicio)].join('|')] = i; });
+  (p.linhas || []).forEach(function (c) {
+    var v;
+    try { v = validarPreco_(c); } catch (e) { ignoradas++; return; }
+    var k = [v.tipo, v.contrato, v.inicio].join('|'), alvo;
+    if (pos[k] !== undefined) { alvo = t.linhas[pos[k]]; atualizadas++; }
+    else { alvo = { id: uuid_() }; pos[k] = t.linhas.length; t.linhas.push(alvo); novas++; }
+    Object.keys(v).forEach(function (kk) { alvo[kk] = v[kk]; });
+    alvo.atualizado_em = agora;
+    alvo.atualizado_por = u.nome;
+  });
+  gravarPrecos_(t);
+  novaVersaoDados_();
+  return { novas: novas, atualizadas: atualizadas, ignoradas: ignoradas };
+}
+
+// ---------------------------------------------------------------- contrato de cada gasista
+
+/**
+ * { itens: [{ nome, contrato }], aplicar: true }
+ * Grava o contrato no cadastro do gasista e, com "aplicar", corrige as notas
+ * e os custos já importados desse gasista.
+ */
+function acaoSalvarContratosGasistas_(u, p) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var t = lerTabela_('Gasistas', true), mapa = {}, agora = agoraIso_();
+    (p.itens || []).forEach(function (it) {
+      var nome = texto_(it.nome).toUpperCase(), c = contratoValido_(it.contrato);
+      if (!nome || !c) return;
+      mapa[nome] = c;
+      var g = t.linhas.filter(function (x) { return x.nome === nome; })[0];
+      if (!g) { g = { nome: nome }; t.linhas.push(g); }
+      g.contrato = c;
+      g.atualizado_em = agora;
+    });
+    gravarTabela_(t);
+    var notas = 0, custos = 0;
+    if (p.aplicar && Object.keys(mapa).length) {
+      ss_().getSheets().forEach(function (sh) {
+        if (!/^N_\d{4}_\d{2}$/.test(sh.getName()) || sh.getLastRow() < 2) return;
+        var n = sh.getLastRow();
+        var vals = sh.getRange(2, 1, n - 1, COLS_NOTA.length).getValues(), mudou = false;
+        vals = vals.map(function (r) {
+          var a = r.slice(), novo = mapa[texto_(a[5]).toUpperCase()];
+          if (novo && String(a[8]) !== novo) { a[8] = novo; notas++; mudou = true; }
+          a[0] = "'" + texto_(a[0]);
+          a[1] = "'" + iso_(a[1]);
+          return a;
+        });
+        if (mudou) sh.getRange(2, 1, vals.length, COLS_NOTA.length).setValues(vals);
+      });
+      var tc = lerTabela_('Custos', true);
+      tc.linhas.forEach(function (c) {
+        var novo = mapa[texto_(c.gasista).toUpperCase()];
+        if (novo && c.contrato !== novo) { c.contrato = novo; custos++; }
+        c.inicio = "'" + iso_(c.inicio);
+        c.fim = "'" + iso_(c.fim);
+      });
+      if (custos) gravarTabela_(tc);
+      novaVersaoDados_();
+      registrar_(u, 'contratos', 'Contrato de ' + Object.keys(mapa).length + ' gasistas', notas + custos, 0, notas + custos, 0, '', '');
+    }
+    return { gasistas: acaoGasistas_(u), notasCorrigidas: notas, custosCorrigidos: custos };
+  } finally {
+    lock.releaseLock();
+  }
 }

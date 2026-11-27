@@ -2,8 +2,9 @@
  * Motor de cálculo do painel: filtra as notas, rateia os custos pelos dias do período
  * e pelos filtros, e monta os agrupamentos usados nos cartões, gráficos e tabelas.
  */
-import type { Custo, Dados, Filtros, Nota } from './types';
+import type { Custo, Dados, Filtros, Nota, Preco } from './types';
 import { diasEntre, sobreposicao } from './datas';
+import { criarPrecificador } from './precos';
 
 export interface Janela {
   de: string;
@@ -125,6 +126,16 @@ export interface Resumo {
   atingimento: number;
   segOfensor: [string, number] | null;
   motivoOfensor: [string, number] | null;
+  /** Receita das notas EXEC pela tabela de preços da Comgás. */
+  receita: number;
+  /** Receita que as notas NEXEC teriam gerado. */
+  receitaPerdida: number;
+  /** Receita − custo operacional. */
+  margem: number;
+  margemPct: number;
+  /** Notas sem preço cadastrado para o tipo de serviço. */
+  semPreco: number;
+  tiposSemPreco: Map<string, number>;
 }
 
 export function resumir(r: Recorte): Resumo {
@@ -140,7 +151,16 @@ export function resumir(r: Recorte): Resumo {
     if (n.c === 'VALE') k.vale++;
     else k.interior++;
   }
-  for (const n of r.ns) n.s === 'EXEC' ? k.nsE++ : k.nsN++;
+  let receita = 0, receitaPerdida = 0, semPreco = 0;
+  const tiposSemPreco = new Map<string, number>();
+  for (const n of r.ns) {
+    n.s === 'EXEC' ? k.nsE++ : k.nsN++;
+    if (isNaN(n.v)) {
+      semPreco++;
+      inc(tiposSemPreco, n.t);
+    } else if (n.s === 'EXEC') receita += n.v;
+    else receitaPerdida += n.v;
+  }
   const eb = execPorChave(r.ns), gs = new Set<string>(), mk = new Set<string>();
   for (const c of r.custos) {
     k.sal += c.sal; k.comb += c.comb; k.ped += c.ped; k.out += c.out; k.tot += c.tot;
@@ -159,6 +179,12 @@ export function resumir(r: Recorte): Resumo {
     atingimento: k.meta ? (k.metaExec / k.meta) * 100 : NaN,
     segOfensor: maior(seg),
     motivoOfensor: maior(mot),
+    receita,
+    receitaPerdida,
+    margem: receita - k.tot,
+    margemPct: receita ? ((receita - k.tot) / receita) * 100 : NaN,
+    semPreco,
+    tiposSemPreco,
   };
 }
 
@@ -183,6 +209,8 @@ export interface LinhaGasista {
   nsE: number;
   nsT: number;
   desperdicio: number;
+  receita: number;
+  margem: number;
   motivos: Map<string, number>;
   cidadesNexec: Map<string, number>;
 }
@@ -190,7 +218,7 @@ export interface LinhaGasista {
 /** Uma linha por gasista (ou por gasista + contrato). */
 export function porGasista(r: Recorte, separarContrato = false): LinhaGasista[] {
   const chaveDe = (o: { c: string; g: string }) => (separarContrato ? o.c + '|' + o.g : o.g);
-  type Acc = Omit<LinhaGasista, 'contratos' | 'pn' | 'cpe' | 'at' | 'desperdicio' | 'nsE' | 'nsT' | 'metaExec'> & { cs: Set<string>; mk: Set<string> };
+  type Acc = Omit<LinhaGasista, 'contratos' | 'pn' | 'cpe' | 'at' | 'desperdicio' | 'nsE' | 'nsT' | 'metaExec' | 'receita' | 'margem'> & { cs: Set<string>; mk: Set<string> };
   const m = new Map<string, Acc>();
   const pegar = (o: { c: string; g: string }) => {
     const chave = chaveDe(o);
@@ -218,19 +246,22 @@ export function porGasista(r: Recorte, separarContrato = false): LinhaGasista[] 
     x.sal += c.sal; x.comb += c.comb; x.ped += c.ped; x.out += c.out; x.tot += c.tot;
     if (c.meta > 0) { x.meta += c.meta; x.mk.add(c.c + '|' + c.g); }
   }
-  const cont = new Map<string, { T: number; E: number }>();
+  const cont = new Map<string, { T: number; E: number; R: number }>();
   for (const n of r.ns) {
     const k = chaveDe(n);
     let x = cont.get(k);
-    if (!x) cont.set(k, (x = { T: 0, E: 0 }));
+    if (!x) cont.set(k, (x = { T: 0, E: 0, R: 0 }));
     x.T++;
-    if (n.s === 'EXEC') x.E++;
+    if (n.s === 'EXEC') {
+      x.E++;
+      if (!isNaN(n.v)) x.R += n.v;
+    }
   }
   const eb = execPorChave(r.ns);
   return [...m.values()]
     .filter((x) => x.t > 0 || x.tot > 0)
     .map((x) => {
-      const q = cont.get(x.chave) || { T: 0, E: 0 };
+      const q = cont.get(x.chave) || { T: 0, E: 0, R: 0 };
       let metaExec = 0;
       for (const k of x.mk) metaExec += eb.get(k) || 0;
       const { cs, mk: _mk, ...resto } = x;
@@ -245,6 +276,8 @@ export function porGasista(r: Recorte, separarContrato = false): LinhaGasista[] 
         cpe: q.E ? x.tot / q.E : NaN,
         at: x.meta ? (metaExec / x.meta) * 100 : NaN,
         desperdicio: q.T ? (x.tot * (q.T - q.E)) / q.T : NaN,
+        receita: q.R,
+        margem: q.R - x.tot,
       };
     });
 }
@@ -261,6 +294,8 @@ export interface Grupo {
   gasNexec: Map<string, number>;
   motivos: Map<string, number>;
   cidNexec: Map<string, number>;
+  receita: number;
+  receitaPerdida: number;
 }
 
 export function agrupar(notas: Nota[], campo: 'sg' | 'ci' | 't' | 'g' | 'm'): Grupo[] {
@@ -268,14 +303,17 @@ export function agrupar(notas: Nota[], campo: 'sg' | 'ci' | 't' | 'g' | 'm'): Gr
   for (const n of notas) {
     const k = n[campo] || '—';
     let x = m.get(k);
-    if (!x) m.set(k, (x = { chave: k, t: 0, e: 0, n: 0, pn: 0, contratos: '', cs: new Set(), seg: new Map(), tipo: new Map(), gasNexec: new Map(), motivos: new Map(), cidNexec: new Map() }));
+    if (!x) m.set(k, (x = { chave: k, t: 0, e: 0, n: 0, pn: 0, contratos: '', cs: new Set(), seg: new Map(), tipo: new Map(), gasNexec: new Map(), motivos: new Map(), cidNexec: new Map(), receita: 0, receitaPerdida: 0 }));
     x.t++;
     x.cs.add(n.c);
     inc(x.seg, n.sg);
     inc(x.tipo, n.t);
-    if (n.s === 'EXEC') x.e++;
-    else {
+    if (n.s === 'EXEC') {
+      x.e++;
+      if (!isNaN(n.v)) x.receita += n.v;
+    } else {
       x.n++;
+      if (!isNaN(n.v)) x.receitaPerdida += n.v;
       inc(x.gasNexec, n.g);
       inc(x.motivos, n.m || 'Sem motivo informado');
       inc(x.cidNexec, n.ci);
@@ -299,13 +337,20 @@ export function custosPorContrato(r: Recorte) {
   return out;
 }
 
-export function decodificar(b: { dic: string[]; linhas: [string, string, 0 | 1, 0 | 1, number, number, number, number, number][]; custos: Custo[]; de: string; ate: string; geradoEm: string }): Dados {
+export function decodificar(b: { dic: string[]; linhas: [string, string, 0 | 1, 0 | 1, number, number, number, number, number][]; custos: Custo[]; precos?: Preco[]; de: string; ate: string; geradoEm: string }): Dados {
   const D = b.dic;
+  const precos = b.precos ?? [];
+  const preco = criarPrecificador(precos);
   return {
     de: b.de,
     ate: b.ate,
     geradoEm: b.geradoEm,
     custos: b.custos,
-    notas: b.linhas.map((r) => ({ n: r[0], d: r[1], c: r[2] ? 'VALE' : 'INTERIOR', s: r[3] ? 'NEXEC' : 'EXEC', t: D[r[4]], ci: D[r[5]], g: D[r[6]], sg: D[r[7]], m: D[r[8]] })),
+    precos,
+    notas: b.linhas.map((r) => {
+      const n = { n: r[0], d: r[1], c: r[2] ? 'VALE' : 'INTERIOR', s: r[3] ? 'NEXEC' : 'EXEC', t: D[r[4]], ci: D[r[5]], g: D[r[6]], sg: D[r[7]], m: D[r[8]], v: NaN } as Nota;
+      n.v = preco(n);
+      return n;
+    }),
   };
 }

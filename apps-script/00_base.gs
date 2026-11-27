@@ -13,6 +13,7 @@
  *   Gasistas      nome | contrato | foto_id | observacao | atualizado_em
  *   Anexos        id | gasista | arquivo_id | nome | mime | descricao | criado_em | criado_por
  *   Importacoes   id | data | usuario | tipo | arquivo | linhas | novas | atualizadas | ignoradas | de | ate
+ *   Precos        id | tipo | contrato | valor | inicio | fim | atualizado_em | atualizado_por   (valor pago pela Comgás por tipo de serviço)
  *   N_AAAA_MM     notas do mês (uma aba por mês): nota | data | status | tipo | cidade | gasista | seguimento | motivo | contrato | importado_em | lote
  */
 
@@ -28,6 +29,7 @@ var ESQUEMA = {
   Gasistas: ['nome', 'contrato', 'foto_id', 'observacao', 'atualizado_em'],
   Anexos: ['id', 'gasista', 'arquivo_id', 'nome', 'mime', 'descricao', 'criado_em', 'criado_por'],
   Importacoes: ['id', 'data', 'usuario', 'tipo', 'arquivo', 'linhas', 'novas', 'atualizadas', 'ignoradas', 'de', 'ate'],
+  Precos: ['id', 'tipo', 'contrato', 'valor', 'inicio', 'fim', 'atualizado_em', 'atualizado_por'],
 };
 var CONFIG_PADRAO = {
   nome_portal: 'Produtividade e Custos',

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useFiltros } from '@/context/FiltrosContext';
 import { useTitulo } from '@/hooks/queries';
 import { agrupar, maior, ordenarMapa, type Grupo } from '@/lib/motor';
-import { fmtInt, fmtP } from '@/lib/utils';
+import { fmtBRL, fmtInt, fmtP } from '@/lib/utils';
 import { mensagemErro } from '@/lib/api';
 import { Card, ErrorState, PageHeader, Tabs } from '@/components/ui';
 import { FiltrosGlobais } from '@/components/FiltrosGlobais';
@@ -31,6 +31,8 @@ export default function Municipios() {
     { k: 'e', rotulo: 'EXEC', tipo: 'int' },
     { k: 'n', rotulo: 'NEXEC', tipo: 'int', celula: (g) => <span className={g.n ? 'font-semibold text-brand' : ''}>{fmtInt(g.n)}</span> },
     { k: 'pn', rotulo: '% NEXEC', tipo: 'barra' },
+    { k: 'receita', rotulo: 'Receita', tipo: 'brl', esconder: 'lg', celula: (g) => (g.receita ? <span className="font-semibold text-success">{fmtBRL(g.receita)}</span> : <span className="text-muted">—</span>) },
+    { k: 'receitaPerdida', rotulo: 'Receita não realizada', tipo: 'brl', esconder: '2xl', celula: (g) => (g.receitaPerdida ? <span className="text-brand">{fmtBRL(g.receitaPerdida)}</span> : <span className="text-muted">—</span>) },
   ];
   const nome = (titulo: string, filtrar: (v: string) => void, ativo: string | null): Coluna<Grupo> => ({
     k: 'chave',
@@ -76,7 +78,7 @@ export default function Municipios() {
           description={`${fmtInt(grupos.length)} registros · clique no nome para filtrar o painel`}
           carregando={!recorte}
         >
-          <TabelaDados key={aba} numerar linhas={grupos} chave={(g) => g.chave} colunas={colunas[aba]} ordemInicial={{ k: 't', d: -1 }} rodape={{ chave: 'Total', t: fmtInt(t), e: fmtInt(t - n), n: fmtInt(n), pn: fmtP(t ? (n / t) * 100 : NaN) }} alturaMax={760} />
+          <TabelaDados key={aba} numerar linhas={grupos} chave={(g) => g.chave} colunas={colunas[aba]} ordemInicial={{ k: 't', d: -1 }} rodape={{ chave: 'Total', t: fmtInt(t), e: fmtInt(t - n), n: fmtInt(n), pn: fmtP(t ? (n / t) * 100 : NaN), receita: fmtBRL(grupos.reduce((a, g) => a + g.receita, 0)), receitaPerdida: fmtBRL(grupos.reduce((a, g) => a + g.receitaPerdida, 0)) }} alturaMax={760} />
         </ChartCard>
       )}
     </>

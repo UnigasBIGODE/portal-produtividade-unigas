@@ -1,4 +1,4 @@
-import { Columns3, Flame, LayoutDashboard, MapPin, MapPinned, SlidersHorizontal, Upload, UserCog, Users, Wallet, Contact } from 'lucide-react';
+import { BadgeDollarSign, Columns3, Contact, Flame, LayoutDashboard, MapPin, MapPinned, SlidersHorizontal, Upload, UserCog, Users, UsersRound, Wallet } from 'lucide-react';
 
 export interface ItemNav { to: string; label: string; icon: typeof Users; end?: boolean; descricao?: string }
 
@@ -12,6 +12,8 @@ export const MENU: ItemNav[] = [
 
 export const ADMIN: ItemNav[] = [
   { to: '/admin/importar', label: 'Importar dados', icon: Upload, descricao: 'Notas e custos (Excel, CSV ou colar)' },
+  { to: '/admin/gasistas', label: 'Gasistas e contratos', icon: UsersRound, descricao: 'Contrato de cada gasista (INTERIOR ou VALE)' },
+  { to: '/admin/precos', label: 'Preços Comgás', icon: BadgeDollarSign, descricao: 'Valor pago por tipo de serviço (receita)' },
   { to: '/admin/custos', label: 'Custos', icon: Wallet, descricao: 'Salário, combustível, pedágio e metas' },
   { to: '/admin/usuarios', label: 'Usuários', icon: Contact, descricao: 'Acessos e contratos' },
   { to: '/admin/municipios', label: 'Municípios', icon: MapPinned, descricao: 'Coordenadas do mapa' },

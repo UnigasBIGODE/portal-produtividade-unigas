@@ -2,13 +2,13 @@ import { useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { motion } from 'framer-motion';
-import { CircleCheck, CircleX, ClipboardList, Download, Receipt, Upload, Wallet } from 'lucide-react';
+import { BadgeDollarSign, CircleCheck, CircleX, ClipboardList, Download, PiggyBank, Receipt, TrendingDown, Upload, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useFiltros } from '@/context/FiltrosContext';
 import { useTitulo } from '@/hooks/queries';
 import { mensagemErro } from '@/lib/api';
-import { agrupar, calcular, custosPorContrato, porGasista, type Resumo } from '@/lib/motor';
+import { agrupar, calcular, custosPorContrato, porGasista, resumir, type Resumo } from '@/lib/motor';
 import { chaveFaixa, faixas, fmtD, resolverGran, ROTULO_GRAN, type Granularidade } from '@/lib/datas';
 import { fmtBRL, fmtDataHora, fmtInt, fmtP, ok, primeiroNome } from '@/lib/utils';
 import { exportarConsolidado } from '@/lib/consolidado';
@@ -16,7 +16,7 @@ import { Button, Card, EmptyState, ErrorState, Select, Skeleton } from '@/compon
 import { KpiCard, KpiSkeleton } from '@/components/KpiCard';
 import { FiltrosGlobais } from '@/components/FiltrosGlobais';
 import { Alternador, ChartCard } from '@/components/ChartCard';
-import { BarrasHorizontais, CustosChart, EficienciaChart, EvolucaoChart, type Modo, type PontoEvolucao } from '@/components/charts/Graficos';
+import { BarrasHorizontais, CustosChart, EficienciaChart, EvolucaoChart, ResultadoChart, type Modo, type PontoEvolucao, type PontoResultado } from '@/components/charts/Graficos';
 import { useToast } from '@/components/Toast';
 import { CONTRATOS } from '@/lib/types';
 
@@ -80,7 +80,12 @@ export default function VisaoGeral() {
     const gas = porGasista(recorte).sort((a, b) => b.t - a.t || b.tot - a.tot);
     const seg = agrupar(calcular(dados, f, w, { sg: true }).nf, 'sg').sort((a, b) => b.t - a.t);
     const top = agrupar(calcular(dados, f, w, dimTop === 'ci' ? { ci: true } : { t: true }).nf, dimTop).sort((a, b) => b.t - a.t).slice(0, 15);
-    return { g, pts, custos, gas, seg, top, ultimaFaixa: fx.length };
+    // receita x custo por segmento (o custo de cada gasista é rateado pelas notas dele no segmento)
+    const resultado: PontoResultado[] = seg.map((x) => {
+      const r = resumir(calcular(dados, { ...f, sg: x.chave }, w));
+      return { chave: x.chave, receita: r.receita, custo: r.tot, margem: r.receita - r.tot, exec: r.nsE, semPreco: r.semPreco };
+    });
+    return { g, pts, custos, gas, seg, top, resultado, ultimaFaixa: fx.length };
   }, [dados, recorte, f, w, gran, dia, dimTop]);
 
   // entrada em cascata dos painéis
@@ -245,6 +250,53 @@ export default function VisaoGeral() {
           <p className="mt-3 text-[12px] text-[var(--vg-muted)]">
             Custos e Meta CI são rateados pelos dias do período dentro da vigência de cada lançamento. Com filtros de seguimento, município, tipo ou busca, o custo de cada gasista é rateado pela parte das notas dele no filtro.
           </p>
+
+          {k && (
+            <section aria-label="Resultado" className="mt-6">
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand">Resultado</p>
+                  <h2 className="text-[20px] font-bold tracking-tight">Receita Comgás × custo operacional</h2>
+                </div>
+                {k.semPreco > 0 && (
+                  <p className="text-[12.5px] text-warning">
+                    {fmtInt(k.semPreco)} notas sem preço cadastrado ({k.tiposSemPreco.size} tipos) não entram na receita
+                    {isAdmin && <> · <Link to="/admin/precos" className="font-semibold underline">cadastrar preços</Link></>}
+                  </p>
+                )}
+              </div>
+              {!dados?.precos.length ? (
+                <Card className="p-2">
+                  <EmptyState
+                    icon={<BadgeDollarSign className="h-5 w-5" />}
+                    title="Cadastre os preços da Comgás para ver a receita"
+                    description="Com o valor pago por tipo de serviço, o painel calcula a receita das notas EXEC, a margem sobre o custo e quanto ficou sem receber nas NEXEC."
+                    action={isAdmin ? <Link to="/admin/precos"><Button variant="brand"><BadgeDollarSign className="h-4 w-4" /> Cadastrar preços</Button></Link> : undefined}
+                  />
+                </Card>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <KpiCard vidro indice={5} label="Receita (notas EXEC)" numero={k.receita} casas={2} prefixo="R$ " icon={<BadgeDollarSign className="h-4 w-4" />} tom="success"
+                      delta={variacao(k.receita, ant?.receita, 'rel')} deltaSufixo={`% ${rotuloAnt}`}
+                      hint={<span>Média por EXEC <b className="text-[var(--vg-ink)]">{fmtBRL(k.nsE ? k.receita / k.nsE : NaN)}</b></span>} />
+                    <KpiCard vidro indice={6} label="Margem (receita − custo)" numero={k.margem} casas={2} prefixo="R$ " icon={<PiggyBank className="h-4 w-4" />} tom={k.margem >= 0 ? 'success' : 'danger'}
+                      barra={{ valor: ok(k.margemPct) ? Math.max(0, Math.min(100, k.margemPct)) : 0, cor: k.margem >= 0 ? 'bg-success' : 'bg-danger' }}
+                      delta={variacao(k.margem, ant?.margem, 'rel')} deltaSufixo={`% ${rotuloAnt}`}
+                      hint={<span>Margem de <b className="text-[var(--vg-ink)]">{fmtP(k.margemPct)}</b> sobre a receita</span>} />
+                    <KpiCard vidro indice={7} label="Receita não realizada (NEXEC)" numero={k.receitaPerdida} casas={2} prefixo="R$ " icon={<TrendingDown className="h-4 w-4" />} tom="danger"
+                      delta={variacao(k.receitaPerdida, ant?.receitaPerdida, 'rel')} deltaBom={ant ? k.receitaPerdida <= ant.receitaPerdida : undefined} deltaSufixo={`% ${rotuloAnt}`}
+                      hint={<span>O que as {fmtInt(k.nsN)} NEXEC teriam gerado</span>} />
+                  </div>
+                  <div className="mt-4">
+                    <ChartCard title="Receita, custo e margem por segmento" description="Clique numa barra para filtrar o segmento" carregando={!graficos}>
+                      {graficos && <ResultadoChart pontos={graficos.resultado} ativo={f.sg !== 'all' ? f.sg : null} onClick={(s) => alternar('sg', s)} />}
+                    </ChartCard>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
 
           <section className="mt-6 grid gap-4 xl:grid-cols-5">
             <ChartCard

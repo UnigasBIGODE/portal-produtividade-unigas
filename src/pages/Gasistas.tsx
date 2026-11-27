@@ -49,6 +49,8 @@ export function colunasGasista(abrir: Set<string>, alternarDetalhe: (k: string) 
     { k: 'out', rotulo: 'Outras', tipo: 'brl', esconder: '3xl' },
     { k: 'tot', rotulo: 'Custo total', tipo: 'brl', esconder: 'lg', celula: (l) => <b>{fmtBRL(l.tot)}</b> },
     { k: 'cpe', rotulo: 'Custo/EXEC', tipo: 'brl', esconder: 'lg' },
+    { k: 'receita', rotulo: 'Receita', tipo: 'brl', esconder: 'lg', celula: (l) => (l.receita ? <span className="font-semibold text-success">{fmtBRL(l.receita)}</span> : <span className="text-muted">—</span>) },
+    { k: 'margem', rotulo: 'Margem', tipo: 'brl', esconder: 'xl', celula: (l) => (l.receita ? <span className={l.margem >= 0 ? 'text-success' : 'font-semibold text-danger'}>{fmtBRL(l.margem)}</span> : <span className="text-muted">—</span>) },
     { k: 'meta', rotulo: 'Meta CI', tipo: 'int', esconder: 'xl', celula: (l) => (l.meta ? fmtInt(l.meta) : <span className="text-muted">—</span>) },
     { k: 'at', rotulo: 'Ating.', tipo: 'pct', esconder: 'xl', celula: (l) => (ok(l.at) ? <span className={l.at < 90 ? 'font-semibold text-brand' : 'text-success'}>{fmtP(l.at)}</span> : <span className="text-muted">—</span>) },
     {
@@ -89,7 +91,7 @@ export function colunasGasista(abrir: Set<string>, alternarDetalhe: (k: string) 
 export function rodapeGasistas(ls: LinhaGasista[]) {
   const s = (k: keyof LinhaGasista) => ls.reduce((a, r) => a + ((r[k] as number) || 0), 0);
   const t = s('t'), n = s('n'), tot = s('tot'), nsE = s('nsE'), meta = s('meta'), mE = s('metaExec');
-  return { g: `Total · ${ls.length} gasistas`, t: fmtInt(t), e: fmtInt(s('e')), n: fmtInt(n), pn: fmtP(t ? (n / t) * 100 : NaN), sal: fmtBRL(s('sal')), comb: fmtBRL(s('comb')), ped: fmtBRL(s('ped')), out: fmtBRL(s('out')), tot: fmtBRL(tot), cpe: fmtBRL(nsE ? tot / nsE : NaN), meta: meta ? fmtInt(meta) : '', at: meta ? fmtP((mE / meta) * 100) : '' };
+  return { g: `Total · ${ls.length} gasistas`, t: fmtInt(t), e: fmtInt(s('e')), n: fmtInt(n), pn: fmtP(t ? (n / t) * 100 : NaN), sal: fmtBRL(s('sal')), comb: fmtBRL(s('comb')), ped: fmtBRL(s('ped')), out: fmtBRL(s('out')), tot: fmtBRL(tot), cpe: fmtBRL(nsE ? tot / nsE : NaN), receita: s('receita') ? fmtBRL(s('receita')) : '', margem: s('receita') ? fmtBRL(s('margem')) : '', meta: meta ? fmtInt(meta) : '', at: meta ? fmtP((mE / meta) * 100) : '' };
 }
 
 export default function Gasistas() {
@@ -115,7 +117,7 @@ export default function Gasistas() {
             disabled={!linhas.length}
             onClick={() =>
               exportarExcel(
-                [{ nome: 'Gasistas', linhas: linhas.map((l) => ({ Gasista: l.g, Contrato: l.contratos, Total: l.t, EXEC: l.e, NEXEC: l.n, '% NEXEC': ok(l.pn) ? Math.round(l.pn * 10) / 10 : '', Salário: l.sal, Combustível: l.comb, Pedágio: l.ped, Outras: l.out, 'Custo total': l.tot, 'Custo por EXEC': ok(l.cpe) ? l.cpe : '', 'Meta CI': l.meta || '', 'Atingimento %': ok(l.at) ? Math.round(l.at * 10) / 10 : '', 'Principal motivo NEXEC': maior(l.motivos)?.[0] ?? '' })) }],
+                [{ nome: 'Gasistas', linhas: linhas.map((l) => ({ Gasista: l.g, Contrato: l.contratos, Total: l.t, EXEC: l.e, NEXEC: l.n, '% NEXEC': ok(l.pn) ? Math.round(l.pn * 10) / 10 : '', Salário: l.sal, Combustível: l.comb, Pedágio: l.ped, Outras: l.out, 'Custo total': l.tot, 'Custo por EXEC': ok(l.cpe) ? l.cpe : '', Receita: l.receita || '', Margem: l.receita ? l.margem : '', 'Meta CI': l.meta || '', 'Atingimento %': ok(l.at) ? Math.round(l.at * 10) / 10 : '', 'Principal motivo NEXEC': maior(l.motivos)?.[0] ?? '' })) }],
                 `gasistas_${w.de}_a_${w.ate}`,
               )
             }
