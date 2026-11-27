@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarDays, CalendarRange, Layers, ListFilter, MapPin, Search, Users, X, AlertTriangle, CircleCheck } from 'lucide-react';
+import { Layers, ListFilter, MapPin, Search, Users, X, AlertTriangle, CircleCheck } from 'lucide-react';
 import { Button, Select } from './ui';
 import { useFiltros } from '@/context/FiltrosContext';
 import { useAuth } from '@/context/AuthContext';
-import { ATALHOS, atalhoAtual, faixaAtalho, fmtD, type Atalho } from '@/lib/datas';
+import { fmtD } from '@/lib/datas';
+import { SeletorPeriodo } from './SeletorPeriodo';
 import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/queries';
 import { useEffect } from 'react';
@@ -32,30 +33,15 @@ export function FiltrosGlobais({ className }: { className?: string }) {
     return { segs: o(s), cids: o(c) };
   }, [dados]);
 
-  const atalho = atalhoAtual(f.de, f.ate, dia);
   const cls = 'h-9 w-auto min-w-[140px] max-w-[240px] flex-1 sm:flex-none rounded-full pl-3 text-[13px]';
   const ic = 'h-3.5 w-3.5';
   const ativos = (f.c !== 'all' ? 1 : 0) + (f.s !== 'all' ? 1 : 0) + (f.sg !== 'all' ? 1 : 0) + (f.ci !== 'all' ? 1 : 0) + (f.q ? 1 : 0) + (f.g ? 1 : 0) + (f.t ? 1 : 0);
   const varios = (usuario?.contratos.length ?? 0) > 1;
-  const campoData = 'h-9 rounded-full border border-[var(--vg-rim)] bg-[var(--vg-raised)] px-3 text-[13px] font-medium text-fg shadow-[inset_0_1px_0_var(--vg-gloss)] outline-none transition focus:border-brand/50 focus:ring-2 focus:ring-brand/20 dark:[color-scheme:dark]';
 
   return (
     <div className={cn('space-y-2.5', className)} aria-label="Filtros">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="vg-segmento flex items-center gap-1.5 rounded-full py-0.5 pl-3 pr-1">
-          <CalendarDays className="h-3.5 w-3.5 text-muted" aria-hidden />
-          <label className="sr-only" htmlFor="f-de">De</label>
-          <input id="f-de" type="date" className={campoData} value={f.de || w.de} max={f.ate || undefined} onChange={(e) => setF({ de: e.target.value })} />
-          <span className="text-[12px] text-muted">até</span>
-          <label className="sr-only" htmlFor="f-ate">Até</label>
-          <input id="f-ate" type="date" className={campoData} value={f.ate || w.ate} min={f.de || undefined} onChange={(e) => setF({ ate: e.target.value })} />
-        </div>
-        <Select className={cls} value={atalho} onChange={(e) => { const r = faixaAtalho(e.target.value as Atalho, dia); if (r) setF(r); }} ativo={atalho !== 'tudo'} icone={<CalendarRange className={ic} />} aria-label="Atalho de período">
-          {atalho === 'personalizado' && <option value="personalizado">Período personalizado</option>}
-          {ATALHOS.map((a) => (
-            <option key={a.v} value={a.v}>{a.v === 'ciclo' || a.v === 'cicloant' ? `${a.rotulo} (${dia} a ${dia - 1 || 'fim'})` : a.rotulo}</option>
-          ))}
-        </Select>
+        <SeletorPeriodo de={f.de} ate={f.ate} efetivo={w} onChange={(r) => setF(r)} cicloDia={dia} dataMin={config?.dataMin} dataMax={config?.dataMax} />
         {varios && (
           <Select className={cls} value={f.c} onChange={(e) => setF({ c: e.target.value as typeof f.c })} ativo={f.c !== 'all'} icone={<Users className={ic} />} aria-label="Contrato">
             <option value="all">INTERIOR e VALE</option>

@@ -56,6 +56,7 @@ export function MapaMunicipios({
   const mapa = useRef<L.Map | null>(null);
   const base = useRef<L.TileLayer | null>(null);
   const camadaBolhas = useRef<L.LayerGroup | null>(null);
+  const renderBolhas = useRef<L.Renderer | null>(null);
   const camadaCalor = useRef<L.Layer | null>(null);
   const marcadores = useRef<Map<string, L.CircleMarker>>(new Map());
   const enquadrado = useRef('');
@@ -69,6 +70,9 @@ export function MapaMunicipios({
     m.on('focus', () => m.scrollWheelZoom.enable());
     m.on('blur', () => m.scrollWheelZoom.disable());
     mapa.current = m;
+    // bolhas numa camada própria, acima do calor, para receber mouse e clique em qualquer modo
+    m.createPane('bolhas').style.zIndex = '450';
+    renderBolhas.current = L.canvas({ pane: 'bolhas', padding: 0.3 });
     camadaBolhas.current = L.layerGroup().addTo(m);
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(el.current);
@@ -109,7 +113,7 @@ export function MapaMunicipios({
         .forEach((p) => {
           const r = 6 + Math.sqrt(p.t / max) * 26;
           const cor = corTaxa(p.pn, limite);
-          const c = L.circleMarker([p.lat, p.lng], { radius: r, color: '#ffffff', weight: 1.5, fillColor: cor, fillOpacity: modo === 'ambos' ? 0.55 : 0.78 })
+          const c = L.circleMarker([p.lat, p.lng], { pane: 'bolhas', renderer: renderBolhas.current ?? undefined, radius: r, color: '#ffffff', weight: 1.5, fillColor: cor, fillOpacity: modo === 'ambos' ? 0.6 : 0.78 })
             .bindTooltip(
               `<b>${esc(p.cidade)}</b><br>${fmtInt(p.t)} notas · <span style="color:#16A34A">EXEC ${fmtInt(p.e)}</span> · <span style="color:#E30613">NEXEC ${fmtInt(p.n)}</span><br>Taxa NEXEC <b>${fmtP(p.pn)}</b>`,
               { direction: 'top', offset: [0, -r + 2], className: 'mapa-dica' },

@@ -724,3 +724,5 @@ button svg.lucide, a svg.lucide { vertical-align: middle; }
 /* fundo do mapa: OpenStreetMap em tons neutros (claro) ou noturnos (escuro) */
 .mapa-unigas .mapa-base { filter: grayscale(0.85) brightness(1.04) contrast(0.92); }
 .mapa-unigas .mapa-base-escura { filter: grayscale(1) invert(1) brightness(0.78) contrast(1.15); }
+/* a camada de calor é só visual: não pode bloquear o mouse das bolhas */
+.mapa-unigas .leaflet-heatmap-layer { pointer-events: none !important; }
