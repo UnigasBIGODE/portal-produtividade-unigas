@@ -1,5 +1,5 @@
 /**
- * Mapa (Leaflet + OpenStreetMap/CARTO, sem chave de API) com uma bolha por município
+ * Mapa (Leaflet + OpenStreetMap, sem chave de API) com uma bolha por município
  * — tamanho pelo volume, cor pela taxa NEXEC — e uma camada de calor opcional.
  */
 import { useEffect, useRef } from 'react';
@@ -84,10 +84,11 @@ export function MapaMunicipios({
     const m = mapa.current;
     if (!m) return;
     base.current?.remove();
-    base.current = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${escuro ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`, {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: 'abcd',
+    // OpenStreetMap (sem chave de API). As cores neutras/escuras vêm de filtros CSS (.mapa-base no index.css).
+    base.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 18,
+      className: escuro ? 'mapa-base mapa-base-escura' : 'mapa-base',
     }).addTo(m);
     base.current.bringToBack();
   }, [escuro]);

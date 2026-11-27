@@ -64,4 +64,4 @@ Logins da demonstração: `admin@unigas.demo` / `Admin1234`, `interior@unigas.de
 
 ## Créditos
 
-Design system e componentes do Portal NC Unigás. Coordenadas dos municípios: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros) (MIT). Mapa © OpenStreetMap, © CARTO. Logo e nome Unigás são da Unigás.
+Design system e componentes do Portal NC Unigás. Coordenadas dos municípios: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros) (MIT). Mapa © colaboradores do OpenStreetMap. Logo e nome Unigás são da Unigás.

@@ -720,3 +720,7 @@ button svg.lucide, a svg.lucide { vertical-align: middle; }
 .leaflet-tooltip.mapa-dica { background: rgb(var(--card) / 0.96); color: rgb(var(--fg)); border: 1px solid rgb(var(--line)); border-radius: 12px; box-shadow: 0 10px 30px -10px rgb(var(--shadow) / 0.35); font-family: 'Manrope Variable', Manrope, Inter, system-ui, sans-serif; font-size: 12px; line-height: 1.45; padding: 7px 10px; }
 .leaflet-tooltip-top.mapa-dica::before { border-top-color: rgb(var(--card) / 0.96); }
 .leve .mapa-unigas .leaflet-control-zoom a { backdrop-filter: none; }
+
+/* fundo do mapa: OpenStreetMap em tons neutros (claro) ou noturnos (escuro) */
+.mapa-unigas .mapa-base { filter: grayscale(0.85) brightness(1.04) contrast(0.92); }
+.mapa-unigas .mapa-base-escura { filter: grayscale(1) invert(1) brightness(0.78) contrast(1.15); }
