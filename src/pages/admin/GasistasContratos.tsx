@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Sparkles, Save, Wand2 } from 'lucide-react';
+import { ListChecks, Save, Wand2 } from 'lucide-react';
 import { api, mensagemErro } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useFiltros } from '@/context/FiltrosContext';
@@ -119,7 +119,7 @@ export default function GasistasContratos() {
               disabled={!linhas.some((l) => l.sugestao && l.sugestao.contrato !== valor(l))}
               onClick={() => setEscolha((x) => { const n = { ...x }; linhas.forEach((l) => { if (l.sugestao) n[l.nome] = l.sugestao.contrato; }); return n; })}
             >
-              <Sparkles className="h-3.5 w-3.5" /> Usar todas as sugestões
+              <ListChecks className="h-3.5 w-3.5" /> Usar todas as sugestões
             </Button>
           }
         />

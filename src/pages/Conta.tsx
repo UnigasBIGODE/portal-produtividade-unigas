@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Camera, Feather, Gauge, Moon, ShieldCheck, Sparkles, Sun, Trash2 } from 'lucide-react';
+import { Camera, Feather, Gauge, Moon, ShieldCheck, Sun, Zap, Trash2 } from 'lucide-react';
 import { definirPreferenciaDesempenho, preferenciaDesempenho, useModoLeve, type PreferenciaDesempenho } from '@/lib/desempenho';
 import { motion } from 'framer-motion';
 import { Avatar, prepararFotoPerfil } from '@/components/Avatar';
@@ -157,7 +157,7 @@ export default function Conta() {
                 itens={[
                   { value: 'auto', label: <><Gauge className="h-3.5 w-3.5" /> Automático</> },
                   { value: 'leve', label: <><Feather className="h-3.5 w-3.5" /> Leve</> },
-                  { value: 'completo', label: <><Sparkles className="h-3.5 w-3.5" /> Completo</> },
+                  { value: 'completo', label: <><Zap className="h-3.5 w-3.5" /> Completo</> },
                 ]}
                 className="w-fit"
               />
