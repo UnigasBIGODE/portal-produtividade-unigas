@@ -70,8 +70,9 @@ function RotaHab({ to, children }: { to: string; children: ReactNode }) {
 }
 
 function RequireAdmin() {
-  const { isAdmin } = useAuth();
-  return isAdmin ? <Outlet /> : <Navigate to="/" replace />;
+  const { isAdmin, isSuper } = useAuth();
+  const usuarios = useLocation().pathname.startsWith('/admin/usuarios');
+  return (usuarios ? isSuper : isAdmin) ? <Outlet /> : <Navigate to="/" replace />;
 }
 
 export default function App() {

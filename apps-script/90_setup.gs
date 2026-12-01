@@ -11,6 +11,21 @@ var USUARIOS_SEED = [
   { nome: 'Habitado Encarregado', email: 'encarregado@unigas.demo', perfil: 'USUARIO', contratos: '', areas: 'HABITADO', perfil_hab: 'ENCARREGADO', encarregado: 'J', rotulo: 'Habitado – Encarregado (J)' },
 ];
 
+/** Garante que o administrador geral (SUPER_ADMIN) exista; senha provisória Trocar1234. */
+function garantirSuperAdmin() {
+  var t = lerTabela_('Usuarios', true);
+  var u = t.linhas.filter(function (x) { return String(x.email).toLowerCase() === SUPER_ADMIN; })[0];
+  if (u) {
+    u.perfil = 'ADMIN';
+    u.ativo = true;
+  } else {
+    var salt = uuid_();
+    t.linhas.push({ id: uuid_(), nome: 'Administrador geral', email: SUPER_ADMIN, perfil: 'ADMIN', contratos: '', salt: salt, hash: hash_('Trocar1234', salt), ativo: true, criado_em: agoraIso_() });
+    console.log('Administrador geral criado: ' + SUPER_ADMIN + ' / senha provisória: Trocar1234');
+  }
+  gravarTabela_(t);
+}
+
 function setup() {
   _memo = {};
   try { ss_().setSpreadsheetTimeZone(TZ); } catch (e) { /* sem permissão: ignora */ }
@@ -34,6 +49,8 @@ function setup() {
     gravarTabela_(u);
     console.log('Administrador criado: ' + email + ' / senha provisória: Trocar1234 (troque em Configurações da conta).');
   }
+  _memo = {};
+  garantirSuperAdmin();
   return 'ok';
 }
 

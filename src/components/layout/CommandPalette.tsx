@@ -14,7 +14,7 @@ interface Item { id: string; rotulo: string; sub?: string; icone: typeof Search;
 /** Busca rápida (Ctrl+K): páginas, gasistas e municípios do período. */
 export function CommandPalette({ aberto, fechar }: { aberto: boolean; fechar: () => void }) {
   const navigate = useNavigate();
-  const { isAdmin, temArea } = useAuth();
+  const { isAdmin, isSuper, temArea } = useAuth();
   const { perfil: perfilHab } = useHab();
   const { dados, setF } = useFiltros();
   const [q, setQ] = useState('');
@@ -29,7 +29,7 @@ export function CommandPalette({ aberto, fechar }: { aberto: boolean; fechar: ()
   }, [aberto]);
 
   const itens = useMemo<Item[]>(() => {
-    const paginas = [...(temArea('PRODUTIVIDADE') ? [...MENU, ...(isAdmin ? ADMIN : [])] : []), ...(temArea('HABITADO') ? filtrarPerfil([...MENU_HAB, ...ADMIN_HAB], perfilHab) : [])].map((m) => ({ id: m.to, rotulo: m.label, sub: m.descricao, icone: m.icon, ir: () => navigate(m.to) }));
+    const paginas = [...(temArea('PRODUTIVIDADE') ? [...MENU, ...(isAdmin ? ADMIN.filter((m) => m.to !== '/admin/usuarios' || isSuper) : [])] : []), ...(temArea('HABITADO') ? filtrarPerfil([...MENU_HAB, ...ADMIN_HAB], perfilHab) : [])].map((m) => ({ id: m.to, rotulo: m.label, sub: m.descricao, icone: m.icon, ir: () => navigate(m.to) }));
     const gs = new Set<string>(), cs = new Set<string>();
     dados?.notas.forEach((n) => { gs.add(n.g); cs.add(n.ci); });
     const gasistas = [...gs].map((g) => ({ id: 'g:' + g, rotulo: g, sub: 'Gasista · abrir no ranking', icone: User, ir: () => { setF({ g }); navigate('/gasistas'); } }));
@@ -37,7 +37,7 @@ export function CommandPalette({ aberto, fechar }: { aberto: boolean; fechar: ()
     const t = norm(q);
     const todos = [...paginas, ...gasistas, ...cidades];
     return (t ? todos.filter((i) => norm(i.rotulo + ' ' + (i.sub ?? '')).includes(t)) : paginas).slice(0, 12);
-  }, [q, dados, isAdmin, navigate, setF, temArea, perfilHab]);
+  }, [q, dados, isAdmin, isSuper, navigate, setF, temArea, perfilHab]);
 
   if (!aberto) return null;
   const executar = (i: Item | undefined) => { if (!i) return; i.ir(); fechar(); };

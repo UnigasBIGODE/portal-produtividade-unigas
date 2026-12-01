@@ -210,12 +210,12 @@ function SeletorArea({ area, areas, recolhido }: { area: Area; areas: Area[]; re
 }
 
 function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boolean; fechar: () => void; recolhido: boolean; alternarRecolhido: () => void }) {
-  const { usuario, isAdmin, logout, config, areas } = useAuth();
+  const { usuario, isAdmin, isSuper, logout, config, areas } = useAuth();
   const { perfil: perfilHab, sigla } = useHab();
   const navigate = useNavigate();
   const area = useAreaAtual();
   const menuPrincipal = area === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab) : MENU;
-  const menuAdmin = area === 'HABITADO' ? [...filtrarPerfil(ADMIN_HAB, perfilHab), ...(isAdmin ? [USUARIOS_NAV] : [])] : isAdmin ? ADMIN : [];
+  const menuAdmin = area === 'HABITADO' ? [...filtrarPerfil(ADMIN_HAB, perfilHab), ...(isSuper ? [USUARIOS_NAV] : [])] : isAdmin ? ADMIN.filter((m) => m !== USUARIOS_NAV || isSuper) : isSuper ? [USUARIOS_NAV] : [];
   const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -298,9 +298,9 @@ function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boo
           {!r && (
             <div className="min-w-0">
               <p className="truncate text-[14px] font-semibold">{usuario.nome}</p>
-              {isAdmin ? (
+              {isSuper || (area === 'PRODUTIVIDADE' ? isAdmin : perfilHab === 'ADMIN') ? (
                 <Badge tom="brand" className="mt-0.5 px-2 py-0 text-[11px]">
-                  <ShieldCheck className="h-3 w-3" /> Admin
+                  <ShieldCheck className="h-3 w-3" /> {isSuper ? 'Admin geral' : 'Admin'}
                 </Badge>
               ) : (
                 <p className="truncate text-[12px] text-muted" title={areasTxt}>

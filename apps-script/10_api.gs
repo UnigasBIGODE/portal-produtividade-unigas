@@ -17,24 +17,24 @@ var ACOES = {
   anexoBaixar: { area: 'PRODUTIVIDADE', fn: acaoAnexoBaixar_ },
   municipios: { area: 'PRODUTIVIDADE', fn: acaoMunicipios_ },
   // administração
-  importarNotas: { admin: true, fn: acaoImportarNotas_ },
-  importarCustos: { admin: true, fn: acaoImportarCustos_ },
-  registrarImportacao: { admin: true, fn: acaoRegistrarImportacao_ },
-  importacoes: { admin: true, fn: acaoImportacoes_ },
-  excluirNotasPeriodo: { admin: true, fn: acaoExcluirNotasPeriodo_ },
+  importarNotas: { admin: true, area: 'PRODUTIVIDADE', fn: acaoImportarNotas_ },
+  importarCustos: { admin: true, area: 'PRODUTIVIDADE', fn: acaoImportarCustos_ },
+  registrarImportacao: { admin: true, area: 'PRODUTIVIDADE', fn: acaoRegistrarImportacao_ },
+  importacoes: { admin: true, area: 'PRODUTIVIDADE', fn: acaoImportacoes_ },
+  excluirNotasPeriodo: { admin: true, area: 'PRODUTIVIDADE', fn: acaoExcluirNotasPeriodo_ },
   custos: { area: 'PRODUTIVIDADE', fn: acaoCustos_ },
-  salvarCustos: { admin: true, fn: acaoSalvarCustos_ },
-  salvarMunicipios: { admin: true, fn: acaoSalvarMunicipios_ },
-  salvarGasista: { admin: true, fn: acaoSalvarGasista_ },
-  enviarAnexo: { admin: true, fn: acaoEnviarAnexo_ },
-  excluirAnexo: { admin: true, fn: acaoExcluirAnexo_ },
-  usuarios: { admin: true, fn: acaoUsuarios_ },
-  salvarUsuario: { admin: true, fn: acaoSalvarUsuario_ },
-  salvarConfig: { admin: true, fn: acaoSalvarConfig_ },
+  salvarCustos: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarCustos_ },
+  salvarMunicipios: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarMunicipios_ },
+  salvarGasista: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarGasista_ },
+  enviarAnexo: { admin: true, area: 'PRODUTIVIDADE', fn: acaoEnviarAnexo_ },
+  excluirAnexo: { admin: true, area: 'PRODUTIVIDADE', fn: acaoExcluirAnexo_ },
+  usuarios: { super: true, fn: acaoUsuarios_ },
+  salvarUsuario: { super: true, fn: acaoSalvarUsuario_ },
+  salvarConfig: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarConfig_ },
   precos: { area: 'PRODUTIVIDADE', fn: acaoPrecos_ },
-  salvarPrecos: { admin: true, fn: acaoSalvarPrecos_ },
-  importarPrecos: { admin: true, fn: acaoImportarPrecos_ },
-  salvarContratosGasistas: { admin: true, fn: acaoSalvarContratosGasistas_ },
+  salvarPrecos: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarPrecos_ },
+  importarPrecos: { admin: true, area: 'PRODUTIVIDADE', fn: acaoImportarPrecos_ },
+  salvarContratosGasistas: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarContratosGasistas_ },
   // Habitado (perfil checado em podeHab_)
   habDados: { hab: 'ver', fn: acaoHabDados_ },
   habImportar: { hab: ['ADMIN'], fn: acaoHabImportar_ },
@@ -63,7 +63,8 @@ function doPost(e) {
     if (!acao.publica) {
       usuario = usuarioDoToken_(req.token);
       if (!usuario) return json_({ ok: false, error: 'Sua sessão expirou. Entre novamente.', code: 'SESSAO_INVALIDA' });
-      if (acao.admin && usuario.perfil !== 'ADMIN') return json_({ ok: false, error: 'Apenas administradores podem fazer isso.', code: 'SEM_PERMISSAO' });
+      if (acao.super && !ehSuper_(usuario)) return json_({ ok: false, error: 'Apenas o administrador geral pode fazer isso.', code: 'SEM_PERMISSAO' });
+      if (acao.admin && usuario.perfil !== 'ADMIN' && !ehSuper_(usuario)) return json_({ ok: false, error: 'Apenas administradores podem fazer isso.', code: 'SEM_PERMISSAO' });
       if (acao.area && areasDe_(usuario).indexOf(acao.area) < 0) return json_({ ok: false, error: 'Seu acesso não inclui esta área do portal.', code: 'SEM_PERMISSAO' });
       if (acao.hab && !podeHab_(usuario, acao.hab)) return json_({ ok: false, error: 'Seu perfil no Habitado não permite fazer isso.', code: 'SEM_PERMISSAO' });
     }
@@ -91,7 +92,8 @@ function usuarioPublico_(u) {
     id: u.id,
     nome: u.nome,
     email: u.email,
-    perfil: u.perfil === 'ADMIN' ? 'ADMIN' : 'USUARIO',
+    perfil: u.perfil === 'ADMIN' || ehSuper_(u) ? 'ADMIN' : 'USUARIO',
+    super: ehSuper_(u) || undefined,
     contratos: contratosDe_(u),
     foto: u.foto || undefined,
     areas: areasDe_(u),
@@ -100,9 +102,21 @@ function usuarioPublico_(u) {
   };
 }
 
+/**
+ * Administrador geral: o e-mail SUPER_ADMIN (e o dono da planilha). Vê todas as áreas e é o único que
+ * gerencia usuários. Os demais administradores só administram as áreas marcadas no cadastro.
+ */
+var SUPER_ADMIN = 'unigasbigode@gmail.com';
+function ehSuper_(u) {
+  var e = String((u && u.email) || '').trim().toLowerCase();
+  if (!e) return false;
+  if (e === SUPER_ADMIN) return true;
+  try { return e === String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (err) { return false; }
+}
+
 /** Áreas que o usuário acessa. Admin geral acessa todas; vazio = só Produtividade (usuários antigos). */
 function areasDe_(u) {
-  if (u.perfil === 'ADMIN') return AREAS.slice();
+  if (ehSuper_(u)) return AREAS.slice();
   var a = String(u.areas || '').toUpperCase().split(/[,;\s]+/).filter(function (x) { return AREAS.indexOf(x) >= 0; });
   return a.length ? a : ['PRODUTIVIDADE'];
 }
@@ -112,7 +126,7 @@ function perfilHabDe_(u) {
   if (areasDe_(u).indexOf('HABITADO') < 0) return null;
   var p = String(u.perfil_hab || '').toUpperCase();
   if (PERFIS_HAB.indexOf(p) >= 0) return p;
-  return u.perfil === 'ADMIN' ? 'ADMIN' : 'ENCARREGADO';
+  return u.perfil === 'ADMIN' || ehSuper_(u) ? 'ADMIN' : 'ENCARREGADO';
 }
 
 /** regra: 'ver' (qualquer perfil do Habitado), 'valores' (admin, coordenação, supervisor) ou lista de perfis. */
@@ -246,6 +260,7 @@ function acaoSalvarUsuario_(admin, p) {
     t.linhas.push(u);
   }
   if (u.id === admin.id && p.perfil !== 'ADMIN') throw Erro_('Você não pode remover o seu próprio acesso de administrador.', 'VALIDACAO');
+  if (ehSuper_({ email: email }) && p.ativo === false) throw Erro_('O administrador geral não pode ser bloqueado.', 'VALIDACAO');
   u.nome = String(p.nome).trim();
   u.email = email;
   u.perfil = p.perfil === 'ADMIN' ? 'ADMIN' : 'USUARIO';

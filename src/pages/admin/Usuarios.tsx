@@ -23,8 +23,9 @@ interface Form {
   areas: Area[];
   perfilHab: PerfilHab | '';
   encarregado: string;
+  super?: boolean;
 }
-const VAZIO: Form = { nome: '', email: '', perfil: 'USUARIO', contratos: ['INTERIOR', 'VALE'], ativo: true, senha: '', areas: ['PRODUTIVIDADE'], perfilHab: '', encarregado: '' };
+const VAZIO: Form = { nome: '', email: '', perfil: 'USUARIO', contratos: ['INTERIOR', 'VALE'], ativo: true, senha: '', areas: [], perfilHab: '', encarregado: '' };
 const TODAS_AREAS: Area[] = ['PRODUTIVIDADE', 'HABITADO'];
 const DESCR_PERFIL: Record<PerfilHab, string> = {
   ADMIN: 'Vê tudo, importa obras, atualiza etapas e BMs',
@@ -49,8 +50,15 @@ export default function Usuarios() {
     setErro(null);
     setSalvando(true);
     try {
-      if (form.perfil !== 'ADMIN' && !form.areas.length) throw new Error('Marque pelo menos uma área.');
-      const r = await api<UsuarioAdmin[]>('salvarUsuario', { ...form, areas: form.perfil === 'ADMIN' ? TODAS_AREAS : form.areas, perfilHab: form.areas.includes('HABITADO') || form.perfil === 'ADMIN' ? form.perfilHab : '' });
+      if (!form.super && !form.areas.length) throw new Error('Marque pelo menos uma área.');
+      if (form.areas.includes('HABITADO') && !form.perfilHab && !form.super) throw new Error('Escolha o perfil no Habitado.');
+      const r = await api<UsuarioAdmin[]>('salvarUsuario', {
+        ...form,
+        perfil: form.super ? 'ADMIN' : form.areas.includes('PRODUTIVIDADE') ? form.perfil : 'USUARIO',
+        areas: form.super ? TODAS_AREAS : form.areas,
+        perfilHab: form.areas.includes('HABITADO') || form.super ? form.perfilHab : '',
+        ativo: form.super ? true : form.ativo,
+      });
       qc.setQueryData(['usuarios'], r);
       toast({ tipo: 'sucesso', titulo: form.id ? 'Usuário atualizado' : 'Usuário criado', descricao: form.senha ? 'Passe a senha provisória para a pessoa; ela pode trocá-la em Configurações da conta.' : undefined });
       setForm(null);
@@ -68,7 +76,7 @@ export default function Usuarios() {
       <PageHeader
         eyebrow="Administração"
         title="Usuários"
-        subtitle="Quem acessa o portal, em quais áreas e com qual perfil."
+        subtitle="Você é o administrador geral. Cada pessoa — inclusive os administradores — só vê as áreas marcadas no cadastro."
         actions={<Button variant="brand" onClick={() => { setErro(null); setForm({ ...VAZIO }); }}><Plus className="h-4 w-4" /> Novo usuário</Button>}
       />
       <Card className="p-5">
@@ -84,7 +92,7 @@ export default function Usuarios() {
             colunas={[
               { k: 'nome', rotulo: 'Nome', celula: (u) => <span className="flex items-center gap-2.5 font-semibold"><Avatar nome={u.nome} foto={u.foto} simples className="h-8 w-8 text-[11px]" />{u.nome}</span> },
               { k: 'email', rotulo: 'E-mail', esconder: 'md' },
-              { k: 'perfil', rotulo: 'Perfil', celula: (u) => (u.perfil === 'ADMIN' ? <Badge tom="brand"><ShieldCheck className="h-3 w-3" /> Admin</Badge> : <Badge>Usuário</Badge>) },
+              { k: 'perfil', rotulo: 'Perfil', valor: (u) => (u.super ? 0 : u.perfil === 'ADMIN' ? 1 : 2), celula: (u) => (u.super ? <Badge tom="brand"><ShieldCheck className="h-3 w-3" /> Admin geral</Badge> : u.perfil === 'ADMIN' ? <Badge tom="brand"><ShieldCheck className="h-3 w-3" /> Admin Produtividade</Badge> : <Badge>{(u.areas ?? []).includes('PRODUTIVIDADE') ? 'Usuário' : '—'}</Badge>) },
               {
                 k: 'areas',
                 rotulo: 'Áreas',
@@ -100,7 +108,7 @@ export default function Usuarios() {
               { k: 'contratos', rotulo: 'Contratos', esconder: 'xl', valor: (u) => u.contratos.join(','), celula: (u) => <span className="inline-flex gap-1">{u.contratos.map((c) => <Badge key={c} tom={c === 'VALE' ? 'brand' : 'neutral'}>{c}</Badge>)}</span> },
               { k: 'ativo', rotulo: 'Situação', valor: (u) => (u.ativo ? 1 : 0), celula: (u) => (u.ativo ? <Badge tom="success">Ativo</Badge> : <Badge tom="danger"><UserX className="h-3 w-3" /> Bloqueado</Badge>) },
               { k: 'ultimo_acesso', rotulo: 'Último acesso', celula: (u) => fmtDataHora(u.ultimo_acesso), esconder: 'lg' },
-              { k: 'acao', rotulo: '', semOrdem: true, celula: (u) => <Button size="sm" variant="ghost" onClick={() => { setErro(null); setForm({ id: u.id, nome: u.nome, email: u.email, perfil: u.perfil, contratos: u.contratos, ativo: u.ativo, senha: '', areas: u.areasBrutas ? (u.areas ?? ['PRODUTIVIDADE']) : u.perfil === 'ADMIN' ? TODAS_AREAS : ['PRODUTIVIDADE'], perfilHab: u.perfilHab ?? '', encarregado: u.encarregado ?? '' }); }}><Pencil className="h-3.5 w-3.5" /> Editar</Button> },
+              { k: 'acao', rotulo: '', semOrdem: true, celula: (u) => <Button size="sm" variant="ghost" onClick={() => { setErro(null); setForm({ id: u.id, nome: u.nome, email: u.email, perfil: u.perfil, contratos: u.contratos, ativo: u.ativo, senha: '', areas: u.super ? TODAS_AREAS : u.areasBrutas ? (u.areas ?? ['PRODUTIVIDADE']) : ['PRODUTIVIDADE'], perfilHab: u.perfilHab ?? '', encarregado: u.encarregado ?? '', super: u.super }); }}><Pencil className="h-3.5 w-3.5" /> Editar</Button> },
             ]}
           />
         )}
@@ -121,36 +129,36 @@ export default function Usuarios() {
             <Field label="Nome"><Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} autoFocus /></Field>
             <Field label="E-mail (login)"><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Perfil">
-                <Select value={form.perfil} onChange={(e) => setForm({ ...form, perfil: e.target.value as Form['perfil'] })}>
+              <Field label="Perfil na Produtividade" hint={form.super ? 'Administrador geral: vê todas as áreas e gerencia usuários.' : !form.areas.includes('PRODUTIVIDADE') ? 'Sem acesso à Produtividade.' : undefined}>
+                <Select value={form.super ? 'ADMIN' : form.perfil} disabled={form.super || !form.areas.includes('PRODUTIVIDADE')} onChange={(e) => setForm({ ...form, perfil: e.target.value as Form['perfil'] })}>
                   <option value="USUARIO">Usuário (consulta)</option>
-                  <option value="ADMIN">Administrador (importa e edita)</option>
+                  <option value="ADMIN">{form.super ? 'Administrador geral' : 'Administrador da Produtividade'}</option>
                 </Select>
               </Field>
               <Field label="Situação">
-                <Select value={form.ativo ? '1' : '0'} onChange={(e) => setForm({ ...form, ativo: e.target.value === '1' })}>
+                <Select value={form.ativo ? '1' : '0'} disabled={form.super} onChange={(e) => setForm({ ...form, ativo: e.target.value === '1' })}>
                   <option value="1">Ativo</option>
                   <option value="0">Bloqueado</option>
                 </Select>
               </Field>
             </div>
-            <Field label="Áreas do portal" hint={form.perfil === 'ADMIN' ? 'Administrador geral acessa todas as áreas.' : 'Cada área tem menu, telas e dados próprios.'}>
+            <Field label="Áreas do portal" hint={form.super ? 'O administrador geral acessa todas as áreas.' : 'A pessoa só vê as áreas marcadas — inclusive os administradores.'}>
               <div className="flex flex-wrap gap-2">
                 {TODAS_AREAS.map((a) => {
-                  const on = form.perfil === 'ADMIN' || form.areas.includes(a);
+                  const on = !!form.super || form.areas.includes(a);
                   return (
                     <label key={a} className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium ${on ? 'border-brand/40 bg-brand/[0.07] text-brand' : 'border-line text-muted'}`}>
-                      <input type="checkbox" className="h-4 w-4 accent-[#E30613]" disabled={form.perfil === 'ADMIN'} checked={on} onChange={() => alternarArea(a)} /> {AREAS_INFO[a].rotulo}
+                      <input type="checkbox" className="h-4 w-4 accent-[#E30613]" disabled={!!form.super} checked={on} onChange={() => alternarArea(a)} /> {AREAS_INFO[a].rotulo}
                     </label>
                   );
                 })}
               </div>
             </Field>
-            {(form.perfil === 'ADMIN' || form.areas.includes('HABITADO')) && (
+            {(form.super || form.areas.includes('HABITADO')) && (
               <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
-                <Field label="Perfil no Habitado" hint={form.perfilHab ? DESCR_PERFIL[form.perfilHab] : form.perfil === 'ADMIN' ? 'Sem perfil = Administrador.' : undefined}>
+                <Field label="Perfil no Habitado" hint={form.perfilHab ? DESCR_PERFIL[form.perfilHab] : form.super ? 'Sem perfil = Administrador.' : 'Escolha o perfil.'}>
                   <Select value={form.perfilHab} onChange={(e) => setForm({ ...form, perfilHab: e.target.value as PerfilHab | '' })}>
-                    {form.perfil === 'ADMIN' && <option value="">Administrador (padrão)</option>}
+                    <option value="">{form.super ? 'Administrador (padrão)' : 'Escolha…'}</option>
                     {(Object.keys(ROTULO_PERFIL_HAB) as PerfilHab[]).map((p) => <option key={p} value={p}>{ROTULO_PERFIL_HAB[p]}</option>)}
                   </Select>
                 </Field>
@@ -161,7 +169,7 @@ export default function Usuarios() {
                 )}
               </div>
             )}
-            {(form.perfil === 'ADMIN' || form.areas.includes('PRODUTIVIDADE')) && (
+            {(form.super || form.areas.includes('PRODUTIVIDADE')) && (
             <Field label="Contratos que pode ver (Produtividade)" hint="Nenhum marcado = os dois.">
               <div className="flex gap-2">
                 {(['INTERIOR', 'VALE'] as Contrato[]).map((c) => (

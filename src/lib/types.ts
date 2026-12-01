@@ -18,6 +18,8 @@ export interface Usuario {
   perfilHab?: PerfilHab | null;
   /** Inicial do encarregado no cronograma (J, F, RN, T, JR…). */
   encarregado?: string;
+  /** Administrador geral (vê todas as áreas e gerencia usuários). */
+  super?: boolean;
 }
 
 export interface UltimaImportacao {

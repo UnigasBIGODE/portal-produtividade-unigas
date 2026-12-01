@@ -9,7 +9,10 @@ interface AuthCtx {
   config: ConfigPublica | null;
   ultimaImportacao: UltimaImportacao | null;
   carregando: boolean;
+  /** Administrador da área Produtividade. */
   isAdmin: boolean;
+  /** Administrador geral. */
+  isSuper: boolean;
   /** Áreas que o login acessa (sessões antigas sem o campo = só Produtividade). */
   areas: Area[];
   temArea: (a: Area) => boolean;
@@ -97,7 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       config: sessao?.config ?? null,
       ultimaImportacao: sessao?.config?.ultimaImportacao ?? null,
       carregando,
-      isAdmin: sessao?.usuario.perfil === 'ADMIN',
+      isAdmin: !!sessao?.usuario.super || (sessao?.usuario.perfil === 'ADMIN' && areasDo(sessao?.usuario).includes('PRODUTIVIDADE')),
+      isSuper: !!sessao?.usuario.super,
       areas: areasDo(sessao?.usuario),
       temArea: (a: Area) => areasDo(sessao?.usuario).includes(a),
       perfilHab: sessao?.usuario.perfilHab ?? null,
@@ -114,8 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function areasDo(u: Usuario | null | undefined): Area[] {
   if (!u) return [];
+  if (u.super) return ['PRODUTIVIDADE', 'HABITADO'];
   if (u.areas?.length) return u.areas;
-  return u.perfil === 'ADMIN' ? ['PRODUTIVIDADE', 'HABITADO'] : ['PRODUTIVIDADE'];
+  return ['PRODUTIVIDADE'];
 }
 
 export function useAuth() {
