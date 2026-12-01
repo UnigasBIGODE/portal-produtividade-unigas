@@ -35,6 +35,17 @@ var ACOES = {
   salvarPrecos: { admin: true, fn: acaoSalvarPrecos_ },
   importarPrecos: { admin: true, fn: acaoImportarPrecos_ },
   salvarContratosGasistas: { admin: true, fn: acaoSalvarContratosGasistas_ },
+  // Habitado (perfil checado em podeHab_)
+  habDados: { hab: 'ver', fn: acaoHabDados_ },
+  habImportar: { hab: ['ADMIN'], fn: acaoHabImportar_ },
+  habSalvarObra: { hab: ['ADMIN', 'SUPERVISOR'], fn: acaoHabSalvarObra_ },
+  habSalvarEtapa: { hab: ['ADMIN', 'SUPERVISOR', 'ADMINISTRATIVO'], fn: acaoHabSalvarEtapa_ },
+  habSalvarBM: { hab: ['ADMIN', 'SUPERVISOR'], fn: acaoHabSalvarBM_ },
+  habLancarAvanco: { hab: ['ADMIN', 'SUPERVISOR', 'ENCARREGADO', 'LIGACAO'], fn: acaoHabLancarAvanco_ },
+  habRevisarAvanco: { hab: ['ADMIN', 'SUPERVISOR'], fn: acaoHabRevisarAvanco_ },
+  habSalvarLigacao: { hab: ['ADMIN', 'SUPERVISOR', 'LIGACAO'], fn: acaoHabSalvarLigacao_ },
+  habResolverPendencia: { hab: ['ADMIN', 'SUPERVISOR'], fn: acaoHabResolverPendencia_ },
+  habSalvarConfig: { hab: ['ADMIN'], fn: acaoHabSalvarConfig_ },
 };
 
 function doPost(e) {

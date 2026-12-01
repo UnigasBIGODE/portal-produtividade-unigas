@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useFiltros } from '@/context/FiltrosContext';
 import { norm } from '@/lib/motor';
+import { useHab } from '@/context/HabitadoContext';
 import { ADMIN, ADMIN_HAB, MENU, MENU_HAB, filtrarPerfil } from './navegacao';
 
 interface Item { id: string; rotulo: string; sub?: string; icone: typeof Search; ir: () => void }
@@ -13,7 +14,8 @@ interface Item { id: string; rotulo: string; sub?: string; icone: typeof Search;
 /** Busca rápida (Ctrl+K): páginas, gasistas e municípios do período. */
 export function CommandPalette({ aberto, fechar }: { aberto: boolean; fechar: () => void }) {
   const navigate = useNavigate();
-  const { isAdmin, temArea, perfilHab } = useAuth();
+  const { isAdmin, temArea } = useAuth();
+  const { perfil: perfilHab } = useHab();
   const { dados, setF } = useFiltros();
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);

@@ -30,7 +30,7 @@ const GESTAO: PerfilHab[] = ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'ADMINISTRATI
 
 export const MENU_HAB: ItemNav[] = [
   { to: '/habitado', label: 'Dashboard', icon: LayoutDashboard, end: true, descricao: 'Obras, BMs, ligações e o que precisa de atenção', perfis: GESTAO },
-  { to: '/habitado/avanco', label: 'Minhas obras', icon: HardHat, descricao: 'Lançar avanço em campo', perfis: ['ENCARREGADO', 'ADMIN', 'SUPERVISOR'] },
+  { to: '/habitado/avanco', label: 'Minhas obras', icon: HardHat, descricao: 'Lançar avanço em campo', perfis: ['ENCARREGADO', 'LIGACAO', 'ADMIN', 'SUPERVISOR'] },
   { to: '/habitado/obras', label: 'Obras', icon: Building2, descricao: 'Cronograma LNC 2026 e 2027', perfis: GESTAO },
   { to: '/habitado/etapas', label: 'Etapas', icon: ListChecks, descricao: 'Da nota de infra ao envio ao cliente', perfis: GESTAO },
   { to: '/habitado/medicao', label: 'Medição (BM)', icon: Receipt, descricao: 'Boletins de medição e prazos', perfis: ['ADMIN', 'COORDENACAO', 'SUPERVISOR'] },

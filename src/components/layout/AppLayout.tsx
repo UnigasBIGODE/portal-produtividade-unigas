@@ -6,6 +6,7 @@ import { useIsFetching } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, ChevronRight, ChevronsLeft, LifeBuoy, LogOut, Menu, RefreshCw, Search, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useHab } from '@/context/HabitadoContext';
 import { useInstalarApp } from '@/lib/pwa';
 import { useToast } from '@/components/Toast';
 import { useTheme } from '@/context/ThemeContext';
@@ -176,7 +177,7 @@ function BotaoInstalar({ recolhido }: { recolhido: boolean }) {
 
 function SeletorArea({ area, areas, recolhido }: { area: Area; areas: Area[]; recolhido: boolean }) {
   const navigate = useNavigate();
-  const { perfilHab } = useAuth();
+  const { perfil: perfilHab } = useHab();
   const ir = (a: Area) => {
     if (a === area) return;
     try { localStorage.setItem('unigasprod_area', a); } catch { /* ignora */ }
@@ -209,7 +210,8 @@ function SeletorArea({ area, areas, recolhido }: { area: Area; areas: Area[]; re
 }
 
 function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boolean; fechar: () => void; recolhido: boolean; alternarRecolhido: () => void }) {
-  const { usuario, isAdmin, logout, config, areas, perfilHab } = useAuth();
+  const { usuario, isAdmin, logout, config, areas } = useAuth();
+  const { perfil: perfilHab, sigla } = useHab();
   const navigate = useNavigate();
   const area = useAreaAtual();
   const menuPrincipal = area === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab) : MENU;
@@ -232,7 +234,7 @@ function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boo
   };
   if (!usuario) return null;
   const r = desktop && recolhido;
-  const areasTxt = area === 'HABITADO' ? `${perfilHab ? ROTULO_PERFIL_HAB[perfilHab] : ''}${usuario.encarregado ? ` · ${usuario.encarregado}` : ''}` : usuario.contratos.join(' · ');
+  const areasTxt = area === 'HABITADO' ? `${perfilHab ? ROTULO_PERFIL_HAB[perfilHab] : ''}${sigla ? ` · ${sigla}` : ''}` : usuario.contratos.join(' · ');
 
   return (
     <HoverMenu.Provider value={{ hover: hoverMenu, setHover: definirHover }}>

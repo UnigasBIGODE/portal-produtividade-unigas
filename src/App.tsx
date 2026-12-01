@@ -2,6 +2,7 @@ import { lazy, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { FiltrosProvider } from './context/FiltrosContext';
+import { HabitadoProvider, useHab } from './context/HabitadoContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { ADMIN_HAB, MENU_HAB, filtrarPerfil, inicioHabitado } from './components/layout/navegacao';
 import type { Area } from './lib/types';
@@ -21,32 +22,49 @@ const GasistasContratos = lazy(() => import('./pages/admin/GasistasContratos'));
 const Usuarios = lazy(() => import('./pages/admin/Usuarios'));
 const MunicipiosAdmin = lazy(() => import('./pages/admin/MunicipiosAdmin'));
 const Configuracoes = lazy(() => import('./pages/admin/Configuracoes'));
-const EmPreparo = lazy(() => import('./pages/habitado/EmPreparo'));
+const PAGINAS_HAB: Record<string, ReturnType<typeof lazy>> = {
+  '/habitado': lazy(() => import('./pages/habitado/Dashboard')),
+  '/habitado/avanco': lazy(() => import('./pages/habitado/MinhasObras')),
+  '/habitado/obras': lazy(() => import('./pages/habitado/Obras')),
+  '/habitado/etapas': lazy(() => import('./pages/habitado/Etapas')),
+  '/habitado/medicao': lazy(() => import('./pages/habitado/Medicao')),
+  '/habitado/ligacao': lazy(() => import('./pages/habitado/Ligacao')),
+  '/habitado/alertas': lazy(() => import('./pages/habitado/Alertas')),
+  '/habitado/importar': lazy(() => import('./pages/habitado/Importar')),
+  '/habitado/vinculos': lazy(() => import('./pages/habitado/Vinculos')),
+  '/habitado/pendencias': lazy(() => import('./pages/habitado/Pendencias')),
+};
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { usuario, carregando } = useAuth();
   const loc = useLocation();
   if (carregando) return <TelaCarregamento />;
   if (!usuario) return <Navigate to="/login" replace state={{ de: loc.pathname + loc.search }} />;
-  return <FiltrosProvider>{children}</FiltrosProvider>;
+  return (
+    <FiltrosProvider>
+      <HabitadoProvider>{children}</HabitadoProvider>
+    </FiltrosProvider>
+  );
 }
 
 /** Só deixa entrar quem tem a área; senão leva para a área da pessoa. */
 function RequireArea({ area }: { area: Area }) {
-  const { temArea, perfilHab } = useAuth();
+  const { temArea } = useAuth();
+  const { perfil: perfilHab } = useHab();
   if (temArea(area)) return <Outlet />;
   return <Navigate to={temArea('PRODUTIVIDADE') ? '/' : inicioHabitado(perfilHab)} replace />;
 }
 
 /** Tela inicial: Visão geral para quem tem Produtividade; senão a primeira tela do Habitado. */
 function Inicio() {
-  const { temArea, perfilHab } = useAuth();
+  const { temArea } = useAuth();
+  const { perfil: perfilHab } = useHab();
   return temArea('PRODUTIVIDADE') ? <VisaoGeral /> : <Navigate to={inicioHabitado(perfilHab)} replace />;
 }
 
 /** Tela do Habitado liberada só para os perfis do item de menu. */
 function RotaHab({ to, children }: { to: string; children: ReactNode }) {
-  const { perfilHab } = useAuth();
+  const { perfil: perfilHab } = useHab();
   const ok = filtrarPerfil([...MENU_HAB, ...ADMIN_HAB], perfilHab).some((m) => m.to === to);
   return ok ? <>{children}</> : <Navigate to={inicioHabitado(perfilHab)} replace />;
 }
@@ -77,9 +95,10 @@ export default function App() {
             <Route path="municipios" element={<Municipios />} />
           </Route>
           <Route path="habitado" element={<RequireArea area="HABITADO" />}>
-            {[...MENU_HAB, ...ADMIN_HAB].map((m) => (
-              <Route key={m.to} {...(m.to === '/habitado' ? { index: true } : { path: m.to.slice('/habitado/'.length) })} element={<RotaHab to={m.to}><EmPreparo /></RotaHab>} />
-            ))}
+            {[...MENU_HAB, ...ADMIN_HAB].map((m) => {
+              const Pagina = PAGINAS_HAB[m.to];
+              return <Route key={m.to} {...(m.to === '/habitado' ? { index: true } : { path: m.to.slice('/habitado/'.length) })} element={<RotaHab to={m.to}><Pagina /></RotaHab>} />;
+            })}
           </Route>
           <Route path="conta" element={<Conta />} />
           <Route path="admin" element={<RequireAdmin />}>

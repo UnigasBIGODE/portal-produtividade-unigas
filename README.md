@@ -81,3 +81,19 @@ Em *Gasistas e contratos*, "Salvar e corrigir notas já importadas" regrava o co
 Em **Administração › Preços Comgás** cadastre quanto a Comgás paga por tipo de serviço (com exceções opcionais por contrato e vigência).
 Receita = notas EXEC × preço; Receita não realizada = NEXEC × preço; Margem = receita − custo operacional.
 Também é possível importar uma planilha (Formato 3) com as colunas `TIPO DE SERVIÇO`, `VALOR` e, opcionalmente, `CONTRATO`, `INÍCIO` e `FIM`.
+
+## Área Habitado (Prédios)
+
+Menu próprio, que muda conforme o perfil do login (Administrador, Coordenação, Supervisor, Administrativo, Encarregado, Ligação).
+O perfil e a sigla do encarregado são definidos em **Administração › Usuários**.
+
+**Carga dos dados:** em *Habitado › Importar cronograma e BMs*, solte:
+- o **CRONOGRAMA LNC** (abas "Unigás - LNC 2026/2027"), que é obrigatório;
+- o **Controle de Obras – Habitado**, opcional, com status e etapas;
+- a **BMS PENDENTES**, opcional, com as medições.
+
+**Regras e dados:**
+- Valores em R$ só saem do servidor para Administrador, Coordenação e Supervisor.
+- O que a importação não interpretou fica em *A confirmar*.
+- O que é editado no portal é preservado nas próximas cargas.
+- O backend está em `apps-script/30_habitado.gs`, nas abas `Hab*` da planilha.
