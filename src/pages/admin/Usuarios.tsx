@@ -128,20 +128,12 @@ export default function Usuarios() {
           <div className="space-y-4">
             <Field label="Nome"><Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} autoFocus /></Field>
             <Field label="E-mail (login)"><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Perfil na Produtividade" hint={form.super ? 'Administrador geral: vê todas as áreas e gerencia usuários.' : !form.areas.includes('PRODUTIVIDADE') ? 'Sem acesso à Produtividade.' : undefined}>
-                <Select value={form.super ? 'ADMIN' : form.perfil} disabled={form.super || !form.areas.includes('PRODUTIVIDADE')} onChange={(e) => setForm({ ...form, perfil: e.target.value as Form['perfil'] })}>
-                  <option value="USUARIO">Usuário (consulta)</option>
-                  <option value="ADMIN">{form.super ? 'Administrador geral' : 'Administrador da Produtividade'}</option>
-                </Select>
-              </Field>
-              <Field label="Situação">
+            <Field label="Situação">
                 <Select value={form.ativo ? '1' : '0'} disabled={form.super} onChange={(e) => setForm({ ...form, ativo: e.target.value === '1' })}>
                   <option value="1">Ativo</option>
                   <option value="0">Bloqueado</option>
                 </Select>
               </Field>
-            </div>
             <Field label="Áreas do portal" hint={form.super ? 'O administrador geral acessa todas as áreas.' : 'A pessoa só vê as áreas marcadas — inclusive os administradores.'}>
               <div className="flex flex-wrap gap-2">
                 {TODAS_AREAS.map((a) => {
@@ -170,6 +162,13 @@ export default function Usuarios() {
               </div>
             )}
             {(form.super || form.areas.includes('PRODUTIVIDADE')) && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Perfil na Produtividade" hint={form.super ? 'Administrador geral: vê todas as áreas e gerencia usuários.' : form.perfil === 'ADMIN' ? 'Importa e edita só na Produtividade.' : 'Só consulta.'}>
+                <Select value={form.super ? 'ADMIN' : form.perfil} disabled={form.super} onChange={(e) => setForm({ ...form, perfil: e.target.value as Form['perfil'] })}>
+                  <option value="USUARIO">Usuário (consulta)</option>
+                  <option value="ADMIN">{form.super ? 'Administrador geral' : 'Administrador da Produtividade'}</option>
+                </Select>
+              </Field>
             <Field label="Contratos que pode ver (Produtividade)" hint="Nenhum marcado = os dois.">
               <div className="flex gap-2">
                 {(['INTERIOR', 'VALE'] as Contrato[]).map((c) => (
@@ -179,6 +178,7 @@ export default function Usuarios() {
                 ))}
               </div>
             </Field>
+            </div>
             )}
             <Field label={form.id ? 'Nova senha provisória (opcional)' : 'Senha provisória'} hint="Mínimo de 8 caracteres, com letras e números.">
               <Input type="text" value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} autoComplete="new-password" />
