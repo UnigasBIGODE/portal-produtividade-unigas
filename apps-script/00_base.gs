@@ -19,10 +19,14 @@
 
 var TZ = 'America/Sao_Paulo';
 var CONTRATOS = ['INTERIOR', 'VALE'];
+/** Áreas do portal. Cada usuário vê só as áreas dele (admin geral vê todas). */
+var AREAS = ['PRODUTIVIDADE', 'HABITADO'];
+/** Perfis dentro da área Habitado. */
+var PERFIS_HAB = ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'ADMINISTRATIVO', 'ENCARREGADO', 'LIGACAO'];
 var COLS_NOTA = ['nota', 'data', 'status', 'tipo', 'cidade', 'gasista', 'seguimento', 'motivo', 'contrato', 'importado_em', 'lote'];
 var ESQUEMA = {
   Config: ['chave', 'valor'],
-  Usuarios: ['id', 'nome', 'email', 'perfil', 'contratos', 'salt', 'hash', 'ativo', 'foto', 'criado_em', 'ultimo_acesso'],
+  Usuarios: ['id', 'nome', 'email', 'perfil', 'contratos', 'salt', 'hash', 'ativo', 'foto', 'criado_em', 'ultimo_acesso', 'areas', 'perfil_hab', 'encarregado'],
   Sessoes: ['token', 'usuario_id', 'criado_em', 'expira_em'],
   Custos: ['id', 'gasista', 'contrato', 'inicio', 'fim', 'salario', 'combustivel', 'pedagio', 'outras', 'meta', 'atualizado_em', 'atualizado_por'],
   Municipios: ['cidade', 'uf', 'lat', 'lng', 'atualizado_em'],
@@ -81,6 +85,7 @@ function lerTabela_(nome, semMemo) {
   if (!semMemo && _memo['t:' + nome]) return _memo['t:' + nome];
   var cab = ESQUEMA[nome];
   var sh = aba_(nome, cab);
+  if (sh.getLastColumn() < cab.length) sh.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold');
   var n = sh.getLastRow();
   var linhas = [];
   if (n > 1) {

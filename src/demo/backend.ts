@@ -8,10 +8,10 @@ import { apagarEstado, emails, estaVazio, salvarEstado } from './gasMock';
 
 /** Logins da demonstração: o administrador + os gestores do seed (apps-script/90_setup.gs). */
 export function loginsDemo() {
-  const seed: { nome: string; email: string; contratos: string }[] = gas.USUARIOS_SEED ?? [];
+  const seed: { nome: string; email: string; contratos: string; rotulo?: string }[] = gas.USUARIOS_SEED ?? [];
   return [
     { perfil: 'Administrador', email: 'admin@unigas.demo', senha: 'Admin1234' },
-    ...seed.map((u) => ({ perfil: `${u.nome} – só ${u.contratos}`, email: u.email, senha: 'Demo1234' })),
+    ...seed.map((u) => ({ perfil: u.rotulo ?? `${u.nome} – só ${u.contratos}`, email: u.email, senha: 'Demo1234' })),
   ];
 }
 

@@ -6,14 +6,14 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useFiltros } from '@/context/FiltrosContext';
 import { norm } from '@/lib/motor';
-import { ADMIN, MENU } from './navegacao';
+import { ADMIN, ADMIN_HAB, MENU, MENU_HAB, filtrarPerfil } from './navegacao';
 
 interface Item { id: string; rotulo: string; sub?: string; icone: typeof Search; ir: () => void }
 
 /** Busca rápida (Ctrl+K): páginas, gasistas e municípios do período. */
 export function CommandPalette({ aberto, fechar }: { aberto: boolean; fechar: () => void }) {
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
+  const { isAdmin, temArea, perfilHab } = useAuth();
   const { dados, setF } = useFiltros();
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
@@ -27,7 +27,7 @@ export function CommandPalette({ aberto, fechar }: { aberto: boolean; fechar: ()
   }, [aberto]);
 
   const itens = useMemo<Item[]>(() => {
-    const paginas = [...MENU, ...(isAdmin ? ADMIN : [])].map((m) => ({ id: m.to, rotulo: m.label, sub: m.descricao, icone: m.icon, ir: () => navigate(m.to) }));
+    const paginas = [...(temArea('PRODUTIVIDADE') ? [...MENU, ...(isAdmin ? ADMIN : [])] : []), ...(temArea('HABITADO') ? filtrarPerfil([...MENU_HAB, ...ADMIN_HAB], perfilHab) : [])].map((m) => ({ id: m.to, rotulo: m.label, sub: m.descricao, icone: m.icon, ir: () => navigate(m.to) }));
     const gs = new Set<string>(), cs = new Set<string>();
     dados?.notas.forEach((n) => { gs.add(n.g); cs.add(n.ci); });
     const gasistas = [...gs].map((g) => ({ id: 'g:' + g, rotulo: g, sub: 'Gasista · abrir no ranking', icone: User, ir: () => { setF({ g }); navigate('/gasistas'); } }));
@@ -35,7 +35,7 @@ export function CommandPalette({ aberto, fechar }: { aberto: boolean; fechar: ()
     const t = norm(q);
     const todos = [...paginas, ...gasistas, ...cidades];
     return (t ? todos.filter((i) => norm(i.rotulo + ' ' + (i.sub ?? '')).includes(t)) : paginas).slice(0, 12);
-  }, [q, dados, isAdmin, navigate, setF]);
+  }, [q, dados, isAdmin, navigate, setF, temArea, perfilHab]);
 
   if (!aberto) return null;
   const executar = (i: Item | undefined) => { if (!i) return; i.ir(); fechar(); };

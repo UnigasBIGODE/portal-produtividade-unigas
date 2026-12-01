@@ -1,6 +1,22 @@
-import { BadgeDollarSign, Columns3, Contact, Flame, LayoutDashboard, MapPin, MapPinned, SlidersHorizontal, Upload, UserCog, Users, UsersRound, Wallet } from 'lucide-react';
+import {
+  BadgeDollarSign, Bell, Building2, ClipboardList, Columns3, Contact, Flame, Gauge, HardHat, LayoutDashboard, Link2, ListChecks, MapPin, MapPinned, PlugZap, Receipt, SlidersHorizontal, Upload, UserCog, Users, UsersRound, Wallet,
+} from 'lucide-react';
+import type { Area, PerfilHab } from '@/lib/types';
 
-export interface ItemNav { to: string; label: string; icon: typeof Users; end?: boolean; descricao?: string }
+export interface ItemNav {
+  to: string;
+  label: string;
+  icon: typeof Users;
+  end?: boolean;
+  descricao?: string;
+  /** Perfis do Habitado que veem o item (vazio = todos). */
+  perfis?: PerfilHab[];
+}
+
+export const AREAS_INFO: Record<Area, { rotulo: string; curto: string; inicio: string; icon: typeof Users; descricao: string }> = {
+  PRODUTIVIDADE: { rotulo: 'Produtividade e custos', curto: 'Produtividade', inicio: '/', icon: Gauge, descricao: 'Gasistas, notas EXEC/NEXEC, custos e receita' },
+  HABITADO: { rotulo: 'Habitado (Prédios)', curto: 'Habitado', inicio: '/habitado', icon: Building2, descricao: 'Obras, etapas, medição (BM) e ligações' },
+};
 
 export const MENU: ItemNav[] = [
   { to: '/', label: 'Visão geral', icon: LayoutDashboard, end: true, descricao: 'KPIs, evolução, custos e eficiência' },
@@ -10,22 +26,56 @@ export const MENU: ItemNav[] = [
   { to: '/municipios', label: 'Municípios e serviços', icon: MapPin, descricao: 'Cidades, seguimentos e tipos de serviço' },
 ];
 
+const GESTAO: PerfilHab[] = ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'ADMINISTRATIVO'];
+
+export const MENU_HAB: ItemNav[] = [
+  { to: '/habitado', label: 'Dashboard', icon: LayoutDashboard, end: true, descricao: 'Obras, BMs, ligações e o que precisa de atenção', perfis: GESTAO },
+  { to: '/habitado/avanco', label: 'Minhas obras', icon: HardHat, descricao: 'Lançar avanço em campo', perfis: ['ENCARREGADO', 'ADMIN', 'SUPERVISOR'] },
+  { to: '/habitado/obras', label: 'Obras', icon: Building2, descricao: 'Cronograma LNC 2026 e 2027', perfis: GESTAO },
+  { to: '/habitado/etapas', label: 'Etapas', icon: ListChecks, descricao: 'Da nota de infra ao envio ao cliente', perfis: GESTAO },
+  { to: '/habitado/medicao', label: 'Medição (BM)', icon: Receipt, descricao: 'Boletins de medição e prazos', perfis: ['ADMIN', 'COORDENACAO', 'SUPERVISOR'] },
+  { to: '/habitado/ligacao', label: 'Ligação', icon: PlugZap, descricao: 'Programado × realizado e BP', perfis: ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'LIGACAO'] },
+  { to: '/habitado/alertas', label: 'Alertas', icon: Bell, descricao: 'Etapas, BMs e lançamentos parados', perfis: GESTAO },
+];
+
+export const ADMIN_HAB: ItemNav[] = [
+  { to: '/habitado/importar', label: 'Importar cronograma e BMs', icon: Upload, descricao: 'CRONOGRAMA LNC e BMS PENDENTES', perfis: ['ADMIN'] },
+  { to: '/habitado/vinculos', label: 'Vínculo de BMs', icon: Link2, descricao: 'BMs que não casaram com uma obra', perfis: ['ADMIN'] },
+  { to: '/habitado/pendencias', label: 'A confirmar', icon: ClipboardList, descricao: 'Códigos e dados não interpretados', perfis: ['ADMIN', 'SUPERVISOR'] },
+];
+
 export const ADMIN: ItemNav[] = [
   { to: '/admin/importar', label: 'Importar dados', icon: Upload, descricao: 'Notas e custos (Excel, CSV ou colar)' },
   { to: '/admin/gasistas', label: 'Gasistas e contratos', icon: UsersRound, descricao: 'Contrato de cada gasista (INTERIOR ou VALE)' },
   { to: '/admin/precos', label: 'Preços Comgás', icon: BadgeDollarSign, descricao: 'Valor pago por tipo de serviço (receita)' },
   { to: '/admin/custos', label: 'Custos', icon: Wallet, descricao: 'Salário, combustível, pedágio e metas' },
-  { to: '/admin/usuarios', label: 'Usuários', icon: Contact, descricao: 'Acessos e contratos' },
+  { to: '/admin/usuarios', label: 'Usuários', icon: Contact, descricao: 'Acessos, áreas e perfis' },
   { to: '/admin/municipios', label: 'Municípios', icon: MapPinned, descricao: 'Coordenadas do mapa' },
   { to: '/admin/configuracoes', label: 'Configurações', icon: SlidersHorizontal, descricao: 'Ciclo, metas e portal' },
 ];
 
+export const USUARIOS_NAV = ADMIN.find((m) => m.to === '/admin/usuarios')!;
+
 export const CONTA: ItemNav = { to: '/conta', label: 'Configurações da conta', icon: UserCog };
+
+export function areaDaRota(pathname: string): Area {
+  return pathname.startsWith('/habitado') ? 'HABITADO' : 'PRODUTIVIDADE';
+}
+
+export function filtrarPerfil(itens: ItemNav[], perfil: PerfilHab | null) {
+  return itens.filter((m) => !m.perfis || (perfil && m.perfis.includes(perfil)));
+}
+
+/** Página inicial do Habitado para cada perfil. */
+export function inicioHabitado(perfil: PerfilHab | null) {
+  return filtrarPerfil(MENU_HAB, perfil)[0]?.to ?? '/habitado';
+}
 
 /** Trilha de navegação (breadcrumb) a partir da rota. */
 export function trilha(pathname: string): { label: string; to?: string }[] {
   if (pathname === '/') return [{ label: 'Visão geral' }];
-  const item = [...MENU, ...ADMIN, CONTA].find((m) => m.to === pathname);
+  const item = [...MENU, ...ADMIN, ...MENU_HAB, ...ADMIN_HAB, CONTA].find((m) => m.to === pathname);
+  if (pathname.startsWith('/habitado')) return [{ label: item?.label ?? '' }];
   if (pathname.startsWith('/admin')) return [{ label: 'Administração' }, { label: item?.label ?? '' }];
   return [{ label: item?.label ?? '' }];
 }

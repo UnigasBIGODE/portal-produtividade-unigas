@@ -7,6 +7,8 @@
 var USUARIOS_SEED = [
   { nome: 'Gestor Interior', email: 'interior@unigas.demo', perfil: 'USUARIO', contratos: 'INTERIOR' },
   { nome: 'Gestor Vale', email: 'vale@unigas.demo', perfil: 'USUARIO', contratos: 'VALE' },
+  { nome: 'Habitado Coordenação', email: 'coordenacao@unigas.demo', perfil: 'USUARIO', contratos: '', areas: 'HABITADO', perfil_hab: 'COORDENACAO', rotulo: 'Habitado – Coordenação' },
+  { nome: 'Habitado Encarregado', email: 'encarregado@unigas.demo', perfil: 'USUARIO', contratos: '', areas: 'HABITADO', perfil_hab: 'ENCARREGADO', encarregado: 'J', rotulo: 'Habitado – Encarregado (J)' },
 ];
 
 function setup() {
@@ -102,7 +104,7 @@ function gerarDadosExemplo(ciclos) {
   var u = lerTabela_('Usuarios', true);
   USUARIOS_SEED.forEach(function (s) {
     if (u.linhas.some(function (x) { return x.email === s.email; })) return;
-    u.linhas.push({ id: uuid_(), nome: s.nome, email: s.email, perfil: s.perfil, contratos: s.contratos, ativo: true, criado_em: agoraIso_() });
+    u.linhas.push({ id: uuid_(), nome: s.nome, email: s.email, perfil: s.perfil, contratos: s.contratos, areas: s.areas || '', perfil_hab: s.perfil_hab || '', encarregado: s.encarregado || '', ativo: true, criado_em: agoraIso_() });
   });
   gravarTabela_(u);
   return linhas.length;

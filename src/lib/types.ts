@@ -2,6 +2,9 @@ export type Perfil = 'ADMIN' | 'USUARIO';
 export type Contrato = 'INTERIOR' | 'VALE';
 export const CONTRATOS: Contrato[] = ['INTERIOR', 'VALE'];
 
+export type Area = 'PRODUTIVIDADE' | 'HABITADO';
+export type PerfilHab = 'ADMIN' | 'COORDENACAO' | 'SUPERVISOR' | 'ADMINISTRATIVO' | 'ENCARREGADO' | 'LIGACAO';
+
 export interface Usuario {
   id: string;
   nome: string;
@@ -9,6 +12,12 @@ export interface Usuario {
   perfil: Perfil;
   contratos: Contrato[];
   foto?: string;
+  /** Áreas do portal que a pessoa acessa (admin geral: todas). */
+  areas?: Area[];
+  /** Perfil dentro do Habitado (null se não acessa). */
+  perfilHab?: PerfilHab | null;
+  /** Inicial do encarregado no cronograma (J, F, RN, T, JR…). */
+  encarregado?: string;
 }
 
 export interface UltimaImportacao {
@@ -143,6 +152,7 @@ export interface Importacao {
 
 export interface UsuarioAdmin extends Usuario {
   contratosBrutos: string;
+  areasBrutas?: string;
   ativo: boolean;
   temSenha: boolean;
   criado_em: string | null;

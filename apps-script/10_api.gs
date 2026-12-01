@@ -11,18 +11,18 @@ var ACOES = {
   logout: { fn: acaoLogout_ },
   trocarSenha: { fn: acaoTrocarSenha_ },
   salvarFotoPerfil: { fn: acaoSalvarFotoPerfil_ },
-  dados: { fn: acaoDados_ },
-  gasistas: { fn: acaoGasistas_ },
-  anexos: { fn: acaoAnexos_ },
-  anexoBaixar: { fn: acaoAnexoBaixar_ },
-  municipios: { fn: acaoMunicipios_ },
+  dados: { area: 'PRODUTIVIDADE', fn: acaoDados_ },
+  gasistas: { area: 'PRODUTIVIDADE', fn: acaoGasistas_ },
+  anexos: { area: 'PRODUTIVIDADE', fn: acaoAnexos_ },
+  anexoBaixar: { area: 'PRODUTIVIDADE', fn: acaoAnexoBaixar_ },
+  municipios: { area: 'PRODUTIVIDADE', fn: acaoMunicipios_ },
   // administração
   importarNotas: { admin: true, fn: acaoImportarNotas_ },
   importarCustos: { admin: true, fn: acaoImportarCustos_ },
   registrarImportacao: { admin: true, fn: acaoRegistrarImportacao_ },
   importacoes: { admin: true, fn: acaoImportacoes_ },
   excluirNotasPeriodo: { admin: true, fn: acaoExcluirNotasPeriodo_ },
-  custos: { fn: acaoCustos_ },
+  custos: { area: 'PRODUTIVIDADE', fn: acaoCustos_ },
   salvarCustos: { admin: true, fn: acaoSalvarCustos_ },
   salvarMunicipios: { admin: true, fn: acaoSalvarMunicipios_ },
   salvarGasista: { admin: true, fn: acaoSalvarGasista_ },
@@ -31,7 +31,7 @@ var ACOES = {
   usuarios: { admin: true, fn: acaoUsuarios_ },
   salvarUsuario: { admin: true, fn: acaoSalvarUsuario_ },
   salvarConfig: { admin: true, fn: acaoSalvarConfig_ },
-  precos: { fn: acaoPrecos_ },
+  precos: { area: 'PRODUTIVIDADE', fn: acaoPrecos_ },
   salvarPrecos: { admin: true, fn: acaoSalvarPrecos_ },
   importarPrecos: { admin: true, fn: acaoImportarPrecos_ },
   salvarContratosGasistas: { admin: true, fn: acaoSalvarContratosGasistas_ },
@@ -53,6 +53,8 @@ function doPost(e) {
       usuario = usuarioDoToken_(req.token);
       if (!usuario) return json_({ ok: false, error: 'Sua sessão expirou. Entre novamente.', code: 'SESSAO_INVALIDA' });
       if (acao.admin && usuario.perfil !== 'ADMIN') return json_({ ok: false, error: 'Apenas administradores podem fazer isso.', code: 'SEM_PERMISSAO' });
+      if (acao.area && areasDe_(usuario).indexOf(acao.area) < 0) return json_({ ok: false, error: 'Seu acesso não inclui esta área do portal.', code: 'SEM_PERMISSAO' });
+      if (acao.hab && !podeHab_(usuario, acao.hab)) return json_({ ok: false, error: 'Seu perfil no Habitado não permite fazer isso.', code: 'SEM_PERMISSAO' });
     }
     var data = acao.fn(usuario, req.payload || {}, req.token);
     return json_({ ok: true, data: data });
@@ -81,7 +83,34 @@ function usuarioPublico_(u) {
     perfil: u.perfil === 'ADMIN' ? 'ADMIN' : 'USUARIO',
     contratos: contratosDe_(u),
     foto: u.foto || undefined,
+    areas: areasDe_(u),
+    perfilHab: perfilHabDe_(u),
+    encarregado: String(u.encarregado || '').trim().toUpperCase() || undefined,
   };
+}
+
+/** Áreas que o usuário acessa. Admin geral acessa todas; vazio = só Produtividade (usuários antigos). */
+function areasDe_(u) {
+  if (u.perfil === 'ADMIN') return AREAS.slice();
+  var a = String(u.areas || '').toUpperCase().split(/[,;\s]+/).filter(function (x) { return AREAS.indexOf(x) >= 0; });
+  return a.length ? a : ['PRODUTIVIDADE'];
+}
+
+/** Perfil no Habitado (null se não acessa a área). Admin geral sem perfil definido = ADMIN. */
+function perfilHabDe_(u) {
+  if (areasDe_(u).indexOf('HABITADO') < 0) return null;
+  var p = String(u.perfil_hab || '').toUpperCase();
+  if (PERFIS_HAB.indexOf(p) >= 0) return p;
+  return u.perfil === 'ADMIN' ? 'ADMIN' : 'ENCARREGADO';
+}
+
+/** regra: 'ver' (qualquer perfil do Habitado), 'valores' (admin, coordenação, supervisor) ou lista de perfis. */
+function podeHab_(u, regra) {
+  var p = perfilHabDe_(u);
+  if (!p) return false;
+  if (regra === 'ver') return true;
+  if (regra === 'valores') return ['ADMIN', 'COORDENACAO', 'SUPERVISOR'].indexOf(p) >= 0;
+  return regra.indexOf(p) >= 0;
 }
 
 function contratosDe_(u) {
@@ -183,6 +212,7 @@ function acaoUsuarios_() {
   return lerTabela_('Usuarios').linhas.map(function (u) {
     var p = usuarioPublico_(u);
     p.contratosBrutos = String(u.contratos || '');
+    p.areasBrutas = String(u.areas || '');
     p.ativo = !(String(u.ativo) === 'false' || u.ativo === false);
     p.temSenha = !!u.hash;
     p.criado_em = u.criado_em || null;
@@ -209,6 +239,9 @@ function acaoSalvarUsuario_(admin, p) {
   u.email = email;
   u.perfil = p.perfil === 'ADMIN' ? 'ADMIN' : 'USUARIO';
   u.contratos = (p.contratos || []).map(contratoValido_).filter(Boolean).join(',');
+  if (p.areas) u.areas = p.areas.filter(function (x) { return AREAS.indexOf(x) >= 0; }).join(',');
+  if (p.perfilHab !== undefined) u.perfil_hab = PERFIS_HAB.indexOf(p.perfilHab) >= 0 ? p.perfilHab : '';
+  if (p.encarregado !== undefined) u.encarregado = String(p.encarregado || '').trim().toUpperCase().slice(0, 4);
   u.ativo = p.ativo !== false;
   if (p.senha) {
     validarSenha_(p.senha);

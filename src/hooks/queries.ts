@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { Anexo, Custo, Gasista, MunicipioManual, Preco } from '@/lib/types';
-import { useAuth } from '@/context/AuthContext';
+import { areasDo, useAuth } from '@/context/AuthContext';
 
 export function useDebounce<T>(valor: T, ms = 400) {
   const [v, setV] = useState(valor);
@@ -50,7 +50,7 @@ export function useCountUp(alvo: number | null | undefined, duracao = 1100) {
 
 export function useGasistas() {
   const { usuario } = useAuth();
-  return useQuery({ queryKey: ['gasistas', usuario?.id], queryFn: () => api<Gasista[]>('gasistas'), staleTime: 10 * 60_000, enabled: !!usuario });
+  return useQuery({ queryKey: ['gasistas', usuario?.id], queryFn: () => api<Gasista[]>('gasistas'), staleTime: 10 * 60_000, enabled: !!usuario && areasDo(usuario).includes('PRODUTIVIDADE') });
 }
 
 export function useAnexos(gasista: string | null) {
@@ -59,15 +59,15 @@ export function useAnexos(gasista: string | null) {
 
 export function useMunicipiosManuais() {
   const { usuario } = useAuth();
-  return useQuery({ queryKey: ['municipios', usuario?.id], queryFn: () => api<MunicipioManual[]>('municipios'), staleTime: 30 * 60_000, enabled: !!usuario });
+  return useQuery({ queryKey: ['municipios', usuario?.id], queryFn: () => api<MunicipioManual[]>('municipios'), staleTime: 30 * 60_000, enabled: !!usuario && areasDo(usuario).includes('PRODUTIVIDADE') });
 }
 
 export function useCustos() {
   const { usuario } = useAuth();
-  return useQuery({ queryKey: ['custos', usuario?.id], queryFn: () => api<Custo[]>('custos'), staleTime: 60_000, enabled: !!usuario });
+  return useQuery({ queryKey: ['custos', usuario?.id], queryFn: () => api<Custo[]>('custos'), staleTime: 60_000, enabled: !!usuario && areasDo(usuario).includes('PRODUTIVIDADE') });
 }
 
 export function usePrecos() {
   const { usuario } = useAuth();
-  return useQuery({ queryKey: ['precos', usuario?.id], queryFn: () => api<Preco[]>('precos'), staleTime: 60_000, enabled: !!usuario });
+  return useQuery({ queryKey: ['precos', usuario?.id], queryFn: () => api<Preco[]>('precos'), staleTime: 60_000, enabled: !!usuario && areasDo(usuario).includes('PRODUTIVIDADE') });
 }

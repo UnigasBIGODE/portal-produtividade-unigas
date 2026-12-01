@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { useAuth } from './AuthContext';
+import { areasDo, useAuth } from './AuthContext';
 import { calcular, decodificar, janela, resumir, type Janela, type Recorte, type Resumo } from '@/lib/motor';
 import { FILTROS_PADRAO, type Dados, type DadosBrutos, type Filtros } from '@/lib/types';
 import { hoje, somarDias, type Granularidade } from '@/lib/datas';
@@ -115,7 +115,7 @@ export function FiltrosProvider({ children }: { children: ReactNode }) {
       if (b.config && config && b.config.versaoDados !== config.versaoDados) setConfig(b.config);
       return decodificar(b);
     },
-    enabled: !!usuario,
+    enabled: !!usuario && areasDo(usuario).includes('PRODUTIVIDADE'),
     placeholderData: keepPreviousData,
     staleTime: 2 * 60_000,
   });

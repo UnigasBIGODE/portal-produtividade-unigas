@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQueryClient } from '@tanstack/react-query';
 import { api, getToken, setToken, type ApiError } from '@/lib/api';
 import { guardarSessao, lerSessaoGuardada, limparCacheLocal } from '@/lib/cacheLocal';
-import type { ConfigPublica, Sessao, UltimaImportacao, Usuario } from '@/lib/types';
+import type { Area, ConfigPublica, PerfilHab, Sessao, UltimaImportacao, Usuario } from '@/lib/types';
 
 interface AuthCtx {
   usuario: Usuario | null;
@@ -10,6 +10,10 @@ interface AuthCtx {
   ultimaImportacao: UltimaImportacao | null;
   carregando: boolean;
   isAdmin: boolean;
+  /** Áreas que o login acessa (sessões antigas sem o campo = só Produtividade). */
+  areas: Area[];
+  temArea: (a: Area) => boolean;
+  perfilHab: PerfilHab | null;
   login: (email: string, senha: string) => Promise<void>;
   logout: () => Promise<void>;
   atualizarSessao: () => Promise<void>;
@@ -94,6 +98,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ultimaImportacao: sessao?.config?.ultimaImportacao ?? null,
       carregando,
       isAdmin: sessao?.usuario.perfil === 'ADMIN',
+      areas: areasDo(sessao?.usuario),
+      temArea: (a: Area) => areasDo(sessao?.usuario).includes(a),
+      perfilHab: sessao?.usuario.perfilHab ?? null,
       login,
       logout,
       atualizarSessao,
@@ -103,6 +110,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function areasDo(u: Usuario | null | undefined): Area[] {
+  if (!u) return [];
+  if (u.areas?.length) return u.areas;
+  return u.perfil === 'ADMIN' ? ['PRODUTIVIDADE', 'HABITADO'] : ['PRODUTIVIDADE'];
 }
 
 export function useAuth() {
