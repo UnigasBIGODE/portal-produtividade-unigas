@@ -92,18 +92,26 @@ export default function Usuarios() {
             colunas={[
               { k: 'nome', rotulo: 'Nome', celula: (u) => <span className="flex items-center gap-2.5 font-semibold"><Avatar nome={u.nome} foto={u.foto} simples className="h-8 w-8 text-[11px]" />{u.nome}</span> },
               { k: 'email', rotulo: 'E-mail', esconder: 'md' },
-              { k: 'perfil', rotulo: 'Perfil', valor: (u) => (u.super ? 0 : u.perfil === 'ADMIN' ? 1 : 2), celula: (u) => (u.super ? <Badge tom="brand"><ShieldCheck className="h-3 w-3" /> Admin geral</Badge> : u.perfil === 'ADMIN' ? <Badge tom="brand"><ShieldCheck className="h-3 w-3" /> Admin Produtividade</Badge> : <Badge>{(u.areas ?? []).includes('PRODUTIVIDADE') ? 'Usuário' : '—'}</Badge>) },
               {
-                k: 'areas',
-                rotulo: 'Áreas',
-                valor: (u) => (u.areas ?? []).join(','),
-                celula: (u) => (
-                  <span className="inline-flex flex-wrap gap-1">
-                    {(u.areas ?? ['PRODUTIVIDADE']).map((a) => (
-                      <Badge key={a} tom={a === 'HABITADO' ? 'brand' : 'neutral'}>{AREAS_INFO[a].curto}{a === 'HABITADO' && u.perfilHab ? ` · ${ROTULO_PERFIL_HAB[u.perfilHab]}${u.encarregado ? ` (${u.encarregado})` : ''}` : ''}</Badge>
-                    ))}
-                  </span>
-                ),
+                k: 'perfil',
+                rotulo: 'Áreas e perfil',
+                valor: (u) => (u.super ? '0' : (u.areas ?? []).join(',') + u.perfil),
+                celula: (u) =>
+                  u.super ? (
+                    <Badge tom="brand"><ShieldCheck className="h-3 w-3" /> Admin geral · todas as áreas</Badge>
+                  ) : (
+                    <span className="inline-flex flex-wrap gap-1">
+                      {(u.areas ?? ['PRODUTIVIDADE']).map((a) => {
+                        const admin = a === 'PRODUTIVIDADE' ? u.perfil === 'ADMIN' : u.perfilHab === 'ADMIN';
+                        const rot = a === 'PRODUTIVIDADE' ? (admin ? 'Administrador' : 'Usuário') : u.perfilHab ? `${ROTULO_PERFIL_HAB[u.perfilHab]}${u.encarregado ? ` (${u.encarregado})` : ''}` : 'sem perfil';
+                        return (
+                          <Badge key={a} tom={admin ? 'brand' : 'neutral'}>
+                            {admin && <ShieldCheck className="h-3 w-3" />} {AREAS_INFO[a].curto} · {rot}
+                          </Badge>
+                        );
+                      })}
+                    </span>
+                  ),
               },
               { k: 'contratos', rotulo: 'Contratos', esconder: 'xl', valor: (u) => u.contratos.join(','), celula: (u) => <span className="inline-flex gap-1">{u.contratos.map((c) => <Badge key={c} tom={c === 'VALE' ? 'brand' : 'neutral'}>{c}</Badge>)}</span> },
               { k: 'ativo', rotulo: 'Situação', valor: (u) => (u.ativo ? 1 : 0), celula: (u) => (u.ativo ? <Badge tom="success">Ativo</Badge> : <Badge tom="danger"><UserX className="h-3 w-3" /> Bloqueado</Badge>) },
