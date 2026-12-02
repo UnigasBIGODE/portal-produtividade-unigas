@@ -180,11 +180,17 @@ export interface LigacaoMes {
   rotulo: string;
   bp: number | null;
   meta: number | null;
-  realizado: number | null;
+  /** Número ao lado do BP no cronograma: soma (fórmula) das ligações PROGRAMADAS no mês. */
+  progCrono: number | null;
+  /** Soma das células numéricas do mês (sem as com apóstrofo), respeitando os filtros. */
   programado: number;
+  /** Ligações realizadas lançadas no portal. */
   lancado: number;
   rotuloMeta: string;
 }
+
+/** "BP" ou "EST (estimativa)". */
+export const nomeMeta = (r: string) => (r === 'EST' ? 'EST (estimativa)' : 'BP');
 
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -196,7 +202,7 @@ export function ligacoesPorMes(metas: MetaMes[], dias: DiaObra[], ligacoes: Lanc
     const bp = soma((m) => m.bp);
     const programado = dias.filter((d) => d.d.startsWith(mes) && ehNumero(d.c) && regioes.includes(obras.get(d.o)?.regiao ?? 'INTERIOR')).reduce((a, d) => a + Number(d.c), 0);
     const lancado = ligacoes.filter((l) => l.d.startsWith(mes) && regioes.includes(obras.get(l.o)?.regiao ?? 'INTERIOR')).reduce((a, l) => a + l.realizado, 0);
-    return { mes, rotulo: `${MES_CURTO[i]}/${String(ano).slice(2)}`, bp, meta: bp !== null ? Math.round(bp * 1.15) : null, realizado: soma((m) => m.realizado), programado, lancado, rotuloMeta: ms.find((m) => m.rotulo)?.rotulo ?? 'BP' };
+    return { mes, rotulo: `${MES_CURTO[i]}/${String(ano).slice(2)}`, bp, meta: bp !== null ? Math.round(bp * 1.15) : null, progCrono: soma((m) => m.realizado), programado, lancado, rotuloMeta: ms.find((m) => m.rotulo)?.rotulo ?? 'BP' };
   });
 }
 

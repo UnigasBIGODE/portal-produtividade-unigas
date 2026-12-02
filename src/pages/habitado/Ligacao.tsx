@@ -6,7 +6,7 @@ import { mensagemErro } from '@/lib/api';
 import { fmtD } from '@/lib/datas';
 import { fmtInt, fmtP } from '@/lib/utils';
 import { MOTIVOS_NAO_LIGACAO, type Obra } from '@/lib/habitado/tipos';
-import { ligacoesPorMes, nomeObra } from '@/lib/habitado/calculos';
+import { ligacoesPorMes, nomeMeta, nomeObra } from '@/lib/habitado/calculos';
 import { ehNumero } from '@/lib/habitado/importar';
 import { KpiCard } from '@/components/KpiCard';
 import { ChartCard } from '@/components/ChartCard';
@@ -111,9 +111,9 @@ export default function LigacaoHab() {
           <FiltrosHabitado semStatus />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <KpiCard vidro indice={0} label={`Programado em ${rotuloMes(f.mes)}`} numero={mes?.programado ?? 0} icon={<PlugZap className="h-4 w-4" />} hint={`${linhas.length} dias × obra no cronograma`} />
+          <KpiCard vidro indice={0} label={`Programado nas células · ${rotuloMes(f.mes)}`} numero={mes?.programado ?? 0} icon={<PlugZap className="h-4 w-4" />} hint={`${linhas.length} dias × obra · números com apóstrofo ficam fora (a confirmar)`} />
           <KpiCard vidro indice={1} label="Realizado lançado no portal" numero={lancado} icon={<Save className="h-4 w-4" />} hint={mes?.programado ? `${fmtP((lancado / mes.programado) * 100)} do programado` : undefined} />
-          <KpiCard vidro indice={2} label={`Realizado × ${mes?.rotuloMeta ?? 'BP'} (cronograma)`} numero={mes?.realizado ?? null} icon={<Target className="h-4 w-4" />} hint={mes?.bp ? `${mes.rotuloMeta} ${fmtInt(mes.bp)} · meta Unigás ${fmtInt(mes.meta)} (BP + 15%)` : 'Sem BP para o mês'} />
+          <KpiCard vidro indice={2} label="Programado (cronograma) × meta" numero={mes?.progCrono ?? null} icon={<Target className="h-4 w-4" />} hint={mes?.bp ? `${nomeMeta(mes.rotuloMeta)} ${fmtInt(mes.bp)} · meta Unigás ${fmtInt(mes.meta)} (+15%) · número ao lado do BP no cronograma` : 'Sem meta no cronograma para o mês'} />
         </div>
         <ChartCard className="mt-6" title={`Ligações de ${rotuloMes(f.mes)}`} description="Uma linha por obra e dia programado">
           {linhas.length ? linhas.map((l) => <LinhaLigacao key={l.o.id + l.d} l={l} />) : <p className="py-8 text-center text-[13px] text-muted">Nada programado no cronograma para este mês.</p>}

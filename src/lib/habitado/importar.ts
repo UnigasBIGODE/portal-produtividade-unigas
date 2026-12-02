@@ -118,12 +118,15 @@ export function codigoDia(v: unknown): string | null {
   if (typeof v === 'number') return String(Math.round(v));
   const s = txt(v);
   if (!s) return null;
-  const n = /^(\d+)\s*'?$/.exec(s);
+  const ap = /^(\d+)\s*'$/.exec(s);
+  if (ap) return `${Number(ap[1])}'`; // número com apóstrofo: fora da soma até confirmar o significado
+  const n = /^(\d+)$/.exec(s);
   if (n) return String(Number(n[1]));
   return s.toUpperCase();
 }
 export const ehNumero = (c: string) => /^\d+$/.test(c);
-export const codigoConhecido = (c: string) => ehNumero(c) || CODIGOS_CONHECIDOS.includes(c);
+export const ehApostrofo = (c: string) => /^\d+'$/.test(c);
+export const codigoConhecido = (c: string) => ehNumero(c) || ehApostrofo(c) || CODIGOS_CONHECIDOS.includes(c);
 
 function normTipologia(v: unknown, pend: (t: string) => void) {
   const s = norm(v).replace(/\s/g, '');
@@ -184,7 +187,7 @@ export function analisarCronograma(abas: Aba[], hoje: string): AnaliseCronograma
   const pendencias: Pendencia[] = [];
   const porAba: ResumoAba[] = [];
   const desconhecidos = new Map<string, { vezes: number; exemplos: string[] }>();
-  let apostrofos = 0;
+  const apostrofos: string[] = [];
 
   abas
     .filter((a) => /LNC\s*\d{4}/i.test(a.nome))
@@ -214,21 +217,13 @@ export function analisarCronograma(abas: Aba[], hoje: string): AnaliseCronograma
             const d0 = datas.get(c);
             if (d && d0 && d !== d0) dif.push(`${d} (deveria ser ${d0})`);
           });
-          if (dif.length)
-            pendencias.push({
-              tipo: 'CABECALHO',
-              texto: `${aba.nome}, linha ${i + 1}: o cabeçalho de datas do bloco do Vale tem ${dif.length} datas diferentes da linha 2 (ex.: ${dif.slice(0, 2).join('; ')}). Usei as datas da linha 2.`,
-            });
+          void dif; // confirmado: o bloco do Vale usa as datas da linha 2
         }
       });
       linhasMeta.forEach((i, k) => {
         const regiao: Regiao = k === 0 ? 'INTERIOR' : 'VALE';
         const ms = lerMetas(L[i] ?? [], ano, regiao);
         metas.push(...ms);
-        const est = ms.filter((m) => m.rotulo === 'EST');
-        if (est.length) pendencias.push({ tipo: 'META', texto: `${aba.nome} (${regiao.toLowerCase()}): a meta aparece como "EST" (${est.map((m) => `${m.mes}: ${m.bp}`).join(', ')}), não "BP". Tratei como meta BP — confirmar.` });
-        const semBp = ms.filter((m) => m.bp === null && m.realizado !== null && m.realizado > 0);
-        if (semBp.length) pendencias.push({ tipo: 'META', texto: `${aba.nome} (${regiao.toLowerCase()}): ${semBp.length} meses têm realizado mas não têm BP na linha ${i + 1}.` });
         const lg = ms.filter((m) => m.lg !== null);
         if (lg.length) pendencias.push({ tipo: 'META', texto: `${aba.nome} (${regiao.toLowerCase()}): célula "LG" em ${lg.map((m) => `${MESES[m.mes - 1].toLowerCase()} (LG ${m.lg})`).join(', ')} — significado a confirmar; não usada.` });
       });
@@ -278,7 +273,7 @@ export function analisarCronograma(abas: Aba[], hoje: string): AnaliseCronograma
           municipio,
           notaInfra: txt(r[14]).replace(/\.0$/, ''),
           enc,
-          regiao: regiaoDe(enc, municipio),
+          regiao: bloco, // decisão: a região é o bloco do cronograma (Interior / Vale), não a cidade
           bloco,
           abas: [ano],
           condominio: '',
@@ -287,8 +282,6 @@ export function analisarCronograma(abas: Aba[], hoje: string): AnaliseCronograma
           statusOrigem: 'cronograma',
         };
         if (enc && !(enc in { W: 1, J: 1, JR: 1, T: 1, F: 1, RN: 1, R: 1 })) pendCampo(`sigla de encarregado desconhecida "${enc}"`);
-        if (bloco === 'VALE' && nova.regiao === 'INTERIOR')
-          pendencias.push({ tipo: 'REGIAO', texto: `${a}, ${numero} (${municipio}) está no bloco do Vale da aba ${ano}, mas pela regra (encarregado RN ou cidade do Vale) ficou como Interior — confirmar.`, o: id });
         const ja = obras.get(id);
         if (ja) {
           if (ja.abas.includes(ano)) pendencias.push({ tipo: 'DUPLICADA', texto: `${aba.nome}: a obra ${a}, ${numero} (NC ${nc}) aparece mais de uma vez — mantive a primeira linha.`, o: id });
@@ -304,7 +297,7 @@ export function analisarCronograma(abas: Aba[], hoje: string): AnaliseCronograma
         datas.forEach((d, c) => {
           const cod = codigoDia(r[c]);
           if (!cod) return;
-          if (typeof r[c] === 'string' && /^\d+\s*'$/.test(String(r[c]).trim())) apostrofos++;
+          if (ehApostrofo(cod)) apostrofos.push(`${a}, ${numero}: ${cod} em ${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`);
           if (!codigoConhecido(cod)) {
             const x = desconhecidos.get(cod) ?? { vezes: 0, exemplos: [] };
             x.vezes++;
@@ -325,10 +318,15 @@ export function analisarCronograma(abas: Aba[], hoje: string): AnaliseCronograma
     o.status = statusPeloCronograma(o, porObra.get(o.id) ?? [], hoje);
   });
 
-  pendencias.push({
-    tipo: 'META',
-    texto: `O "realizado" ao lado do BP é uma fórmula SUBTOTAL das células numéricas do mês — ou seja, soma as ligações programadas no cronograma, não as confirmadas. ${apostrofos ? `${apostrofos} células têm número com apóstrofo (ex.: 20') e, por serem texto, NÃO entram nessa soma (aqui foram lidas como programadas).` : ''} Confirmar se o apóstrofo indica algo (ex.: não realizada).`,
-  });
+  if (apostrofos.length)
+    pendencias.push({
+      tipo: 'CODIGO',
+      texto: `Números de ligação com apóstrofo (ex.: 20') — ${apostrofos.length} células. Significado a confirmar; ficam fora das somas de programado.`,
+      detalhe: apostrofos.slice(0, 8).join(' · ') + (apostrofos.length > 8 ? ' …' : ''),
+    });
+  const comR = [...obras.values()].filter((o) => o.enc === 'R');
+  if (comR.length)
+    pendencias.push({ tipo: 'ENCARREGADO', texto: `Inicial "R" na coluna ENC. (provável Ricardo, a confirmar): ${comR.map((o) => `${o.endereco}, ${o.numero}`).join(' · ')}.` });
   const codigosDesconhecidos = [...desconhecidos].map(([codigo, x]) => ({ codigo, ...x }));
   codigosDesconhecidos.forEach((c) => pendencias.push({ tipo: 'CODIGO', texto: `Código diário "${c.codigo}" (${c.vezes}×) — não interpretado.`, detalhe: c.exemplos.join(' · ') }));
 

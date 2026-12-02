@@ -161,6 +161,8 @@ function acaoHabImportar_(u, p) {
       var editadas = {};
       lerHab_('HabEtapas').forEach(function (e) { if (e.por) editadas[e.o + '|' + e.e] = e; });
       gravarHab_('HabEtapas', (p.etapas || []).map(function (e) { return editadas[e.o + '|' + e.e] || e; }));
+      // o Controle de Obras deixou de ser fonte: tira os BMs que vieram dele (os editados no portal ficam)
+      gravarHab_('HabBMs', lerHab_('HabBMs').filter(function (b) { return b.origem !== 'controle' || b.por; }));
       resumo.push(obras.length + ' obras');
     }
     if (p.bms) {
@@ -185,6 +187,7 @@ function acaoHabImportar_(u, p) {
       var fontes = {};
       p.pendencias.forEach(function (x) { fontes[x.fonte] = true; });
       partes.forEach(function (x) { fontes[x] = true; });
+      if (partes.indexOf('cronograma') >= 0) fontes.controle = true;
       var resolvidas = {};
       var atuaisP = lerHab_('HabPendencias');
       atuaisP.forEach(function (x) { if (x.resolvida) resolvidas[x.texto] = true; });

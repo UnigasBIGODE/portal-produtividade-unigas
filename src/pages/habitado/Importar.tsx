@@ -7,7 +7,8 @@ import { api, mensagemErro } from '@/lib/api';
 import { fmtDataHora, fmtInt } from '@/lib/utils';
 import type { HabDados, Pendencia } from '@/lib/habitado/tipos';
 import { ETAPAS_BM, ROTULO_STATUS, STATUS_OBRA } from '@/lib/habitado/tipos';
-import { analisarBMs, analisarCronograma, aplicarControle, norm, type Aba, type AnaliseBMs, type AnaliseControle, type AnaliseCronograma } from '@/lib/habitado/importar';
+import { analisarBMs, analisarCronograma, etapasPeloCronograma, norm, type Aba, type AnaliseBMs, type AnaliseCronograma } from '@/lib/habitado/importar';
+import type { DiaObra, EtapaObra } from '@/lib/habitado/tipos';
 import { hoje } from '@/lib/datas';
 import { Aviso, Badge, Button, Card, PageHeader } from '@/components/ui';
 import { useToast } from '@/components/Toast';
@@ -66,11 +67,14 @@ export default function ImportarHab() {
     const ctrl = arquivos.find((a) => a.tipo === 'controle');
     const bms = arquivos.find((a) => a.tipo === 'bms');
     let c: AnaliseCronograma | null = null;
-    let k: AnaliseControle | null = null;
+    let k: { etapas: EtapaObra[] } | null = null;
     let b: AnaliseBMs | null = null;
     if (cron) {
       c = analisarCronograma(cron.abas, dia);
-      k = aplicarControle(ctrl?.abas ?? [], c.obras, c.dias, dia);
+      // decisão: o Controle de Obras está desatualizado — só serve de modelo das etapas; status e etapas vêm do cronograma
+      const porObra = new Map<string, DiaObra[]>();
+      c.dias.forEach((x) => porObra.set(x.o, [...(porObra.get(x.o) ?? []), x]));
+      k = { etapas: c.obras.flatMap((o) => etapasPeloCronograma(o, porObra.get(o.id) ?? [], dia)) };
     }
     const obrasBase = c?.obras ?? bruto?.obras ?? [];
     if (bms) b = analisarBMs(bms.abas, obrasBase, dia);
@@ -79,7 +83,6 @@ export default function ImportarHab() {
 
   const pendencias: Pendencia[] = [
     ...(analise.c?.pendencias ?? []).map((p) => ({ ...p, fonte: 'cronograma' as const })),
-    ...(analise.k?.pendencias ?? []).map((p) => ({ ...p, fonte: 'controle' as const })),
     ...(analise.b?.pendencias ?? []).map((p) => ({ ...p, fonte: 'bms' as const })),
     ...(analise.b ? analise.b.bms.filter((x) => x.vinculo === 'pendente').map((x) => ({ tipo: 'CAMPO' as const, fonte: 'bms' as const, texto: `BM sem vínculo automático: ${x.enderecoOrigem} — vincular em "Vínculo de BMs".` })) : []),
   ];
@@ -95,14 +98,14 @@ export default function ImportarHab() {
     setErro(null);
     try {
       const partes = [...(c ? ['cronograma'] : []), ...(b ? ['bms'] : [])];
-      const bmsEnvio = [...(k?.bms ?? []), ...(b?.bms ?? [])];
+      const bmsEnvio = b?.bms ?? [];
       const r = await api<HabDados>('habImportar', {
         partes,
         obras: c?.obras,
         dias: c?.dias,
         metas: c?.metas,
         etapas: k?.etapas,
-        bms: c || b ? bmsEnvio : undefined,
+        bms: b ? bmsEnvio : undefined,
         pendencias,
         arquivos: arquivos.filter((a) => a.tipo !== 'desconhecido').map((a) => a.nome).join(', '),
         resumo: c ? c.porAba.map((x) => `${x.ano}: ${x.obras} obras/${fmtInt(x.udas)} UDAs`).join(' · ') : '',
@@ -191,15 +194,10 @@ export default function ImportarHab() {
         )}
         {k && (
           <Card className="p-5">
-            <p className="label-xs mb-3">Controle de Obras</p>
-            {analise.ctrl ? (
-              <>
-                <p className="text-[14px]"><b>{k.casadas}</b> de {k.linhas} linhas vinculadas às obras do cronograma</p>
-                <p className="mt-1 text-[13px] text-muted">Status e etapas dessas obras vêm do controle; as demais são deduzidas do cronograma. {k.bms.length} BMs (sem valores) criados pelas colunas de BM.</p>
-              </>
-            ) : (
-              <p className="text-[13px] text-muted">Não enviado — status e etapas serão deduzidos do cronograma.</p>
-            )}
+            <p className="label-xs mb-3">Etapas</p>
+            <p className="text-[13px] text-muted">
+              {analise.ctrl ? 'Recebido, mas não importado: está desatualizado e serve só de modelo das 13 etapas. ' : ''}Status e etapas são deduzidos do cronograma (nota de infra, dias com I/IC e ligações) e as datas se preenchem no painel.
+            </p>
           </Card>
         )}
         {b && (

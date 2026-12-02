@@ -1,7 +1,7 @@
 /** Gráficos do Habitado, no mesmo padrão visual dos gráficos do portal. */
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fmtBRL, fmtBRLCurto, fmtInt, fmtP } from '@/lib/utils';
-import type { LigacaoMes } from '@/lib/habitado/calculos';
+import { nomeMeta, type LigacaoMes } from '@/lib/habitado/calculos';
 
 const BRAND = 'rgb(var(--brand))';
 const MUTED = 'rgb(var(--muted))';
@@ -30,24 +30,26 @@ function Dica({ active, payload, label, formatar, rodape }: any) {
 }
 
 export function LigacoesMesChart({ pontos, mesAtivo, onClick }: { pontos: LigacaoMes[]; mesAtivo: string; onClick?: (mes: string) => void }) {
+  const est = pontos.some((p) => p.rotuloMeta === 'EST');
+  const dados = pontos.map((p) => ({ ...p, prog: p.progCrono ?? p.programado }));
   return (
-    <div className="h-[300px]" role="img" aria-label="Ligações por mês contra o BP">
+    <div className="h-[300px]" role="img" aria-label="Ligações por mês contra a meta">
       <ResponsiveContainer>
-        <ComposedChart data={pontos} margin={{ top: 10, right: 6, left: -10, bottom: 0 }}>
+        <ComposedChart data={dados} margin={{ top: 10, right: 6, left: -10, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 3" />
           <XAxis dataKey="rotulo" {...eixo} />
           <YAxis {...eixo} />
           <Tooltip
             cursor={{ fill: 'rgb(var(--fg) / 0.04)' }}
-            content={<Dica rodape={(x: LigacaoMes) => (x.bp ? `${x.realizado !== null ? fmtP((x.realizado / x.bp) * 100) : '—'} do ${x.rotuloMeta} · ${x.realizado !== null && x.meta ? fmtP((x.realizado / x.meta) * 100) : '—'} da meta Unigás` : `Sem ${x.rotuloMeta} no cronograma`)} />}
+            content={<Dica rodape={(x: LigacaoMes & { prog: number }) => (x.bp ? `Programado = ${fmtP((x.prog / x.bp) * 100)} do ${nomeMeta(x.rotuloMeta)} · realizado vem dos lançamentos no portal` : 'Sem meta no cronograma')} />}
           />
           <Legend formatter={legenda} iconType="circle" iconSize={8} />
-          <Bar dataKey="realizado" name="Realizado (cronograma)" fill={CINZA_FORTE} radius={[5, 5, 0, 0]} maxBarSize={30} cursor="pointer" onClick={(d: { mes?: string }) => d.mes && onClick?.(d.mes)}>
-            {pontos.map((p) => <Cell key={p.mes} fill={p.mes === mesAtivo ? BRAND : CINZA_FORTE} />)}
+          <Bar dataKey="prog" name="Programado (cronograma)" fill={CINZA} radius={[5, 5, 0, 0]} maxBarSize={30} cursor="pointer" onClick={(d: { mes?: string }) => d.mes && onClick?.(d.mes)}>
+            {dados.map((p) => <Cell key={p.mes} fill={p.mes === mesAtivo ? CINZA_FORTE : CINZA} />)}
           </Bar>
-          <Bar dataKey="programado" name="Programado (células do dia)" fill={CINZA} radius={[5, 5, 0, 0]} maxBarSize={30} />
-          <Line dataKey="bp" name="BP Comgás" stroke={MUTED} strokeDasharray="5 4" strokeWidth={2} dot={false} connectNulls />
-          <Line dataKey="meta" name="Meta Unigás (BP + 15%)" stroke={BRAND} strokeWidth={2} dot={{ r: 3, fill: 'rgb(var(--card))', stroke: BRAND, strokeWidth: 2 }} connectNulls />
+          <Bar dataKey="lancado" name="Realizado (lançado no portal)" fill={BRAND} radius={[5, 5, 0, 0]} maxBarSize={30} />
+          <Line dataKey="bp" name={est ? 'Meta Comgás (BP / EST estimativa)' : 'BP Comgás'} stroke={MUTED} strokeDasharray="5 4" strokeWidth={2} dot={false} connectNulls />
+          <Line dataKey="meta" name="Meta Unigás (+15%)" stroke={BRAND} strokeWidth={2} dot={{ r: 3, fill: 'rgb(var(--card))', stroke: BRAND, strokeWidth: 2 }} connectNulls />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

@@ -5,7 +5,7 @@ import { useTitulo } from '@/hooks/queries';
 import { useHab } from '@/context/HabitadoContext';
 import { fmtDataHora, fmtInt, fmtP } from '@/lib/utils';
 import { ETAPAS_BM, MOTIVOS_NAO_LIGACAO, ROTULO_STATUS, STATUS_OBRA, nomeEnc } from '@/lib/habitado/tipos';
-import { avancoTotal, ligacoesPorMes, nomeObra, precisamAtencao, semLancamentoNaSemana, situacaoBM, passouPrazoSemanal } from '@/lib/habitado/calculos';
+import { avancoTotal, ligacoesPorMes, nomeMeta, nomeObra, precisamAtencao, semLancamentoNaSemana, situacaoBM, passouPrazoSemanal } from '@/lib/habitado/calculos';
 import { KpiCard } from '@/components/KpiCard';
 import { ChartCard } from '@/components/ChartCard';
 import { BMsEtapaChart, BarrasSimples, LigacoesMesChart } from '@/components/charts/HabGraficos';
@@ -65,7 +65,7 @@ export default function DashboardHab() {
                 nome={`habitado-dashboard-${f.mes}`}
                 abas={() => [
                   { nome: 'Obras', linhas: obras.map((o) => ({ Obra: nomeObra(o), Município: o.municipio, Região: o.regiao, Encarregado: nomeEnc(o.enc), Tipologia: o.tipologia, UDAs: o.udas, Status: ROTULO_STATUS[o.status] })) },
-                  { nome: 'Ligações', linhas: calc.lig.map((x) => ({ Mês: x.rotulo, [x.rotuloMeta]: x.bp, 'Meta (+15%)': x.meta, Realizado: x.realizado, Programado: x.programado })) },
+                  { nome: 'Ligações', linhas: calc.lig.map((x) => ({ Mês: x.rotulo, [nomeMeta(x.rotuloMeta)]: x.bp, 'Meta Unigás (+15%)': x.meta, 'Programado (cronograma)': x.progCrono ?? x.programado, 'Realizado (lançado no portal)': x.lancado })) },
                   { nome: 'Atenção', linhas: calc.atencao.map((a) => ({ Obra: nomeObra(ix?.obra.get(a.o)), Item: a.titulo, Detalhe: a.detalhe, Dias: a.dias, Responsável: a.resp })) },
                 ]}
               />
@@ -110,11 +110,11 @@ export default function DashboardHab() {
               <KpiCard
                 vidro
                 indice={2}
-                label={`Ligações em ${rotuloMes(f.mes)}`}
-                numero={calc.mes?.realizado ?? null}
+                label={`Ligações realizadas em ${rotuloMes(f.mes)}`}
+                numero={calc.mes?.lancado ?? 0}
                 icon={<PlugZap className="h-4 w-4" />}
-                barra={calc.mes?.meta && calc.mes.realizado !== null ? { valor: Math.min(100, (calc.mes.realizado / calc.mes.meta) * 100), meta: calc.mes.bp ? (calc.mes.bp / calc.mes.meta) * 100 : undefined } : undefined}
-                hint={calc.mes?.bp ? `${calc.mes.rotuloMeta} ${fmtInt(calc.mes.bp)} · meta Unigás ${fmtInt(calc.mes.meta)} (BP + 15%) · programado ${fmtInt(calc.mes.programado)}` : `Sem BP para o mês · programado ${fmtInt(calc.mes?.programado ?? 0)}`}
+                barra={calc.mes?.meta ? { valor: Math.min(100, ((calc.mes.lancado ?? 0) / calc.mes.meta) * 100), meta: calc.mes.bp ? (calc.mes.bp / calc.mes.meta) * 100 : undefined } : undefined}
+                hint={`Lançadas no portal · programado (cronograma) ${fmtInt(calc.mes?.progCrono ?? calc.mes?.programado ?? 0)}${calc.mes?.bp ? ` · ${nomeMeta(calc.mes.rotuloMeta)} ${fmtInt(calc.mes.bp)} · meta Unigás ${fmtInt(calc.mes.meta)}` : ' · sem meta'}`}
               />
               {podeValores && (
                 <>
@@ -134,7 +134,7 @@ export default function DashboardHab() {
             </div>
 
             <div className="mt-6 grid gap-6 xl:grid-cols-2">
-              <ChartCard title={`Ligações por mês × BP · ${ano}`} description="Realizado = número ao lado do BP na linha 1 do cronograma · clique num mês para selecioná-lo">
+              <ChartCard title={`Ligações por mês × meta · ${ano}`} description="Programado = número ao lado do BP no cronograma (soma das ligações programadas) · realizado = lançado no portal · clique num mês">
                 <LigacoesMesChart pontos={calc.lig} mesAtivo={f.mes} onClick={(m) => setF({ mes: m })} />
               </ChartCard>
               <ChartCard title="BMs por etapa" description={podeValores ? 'Quantidade e valor realizado' : 'Quantidade'}>
