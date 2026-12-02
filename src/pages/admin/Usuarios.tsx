@@ -171,13 +171,13 @@ export default function Usuarios() {
             )}
             {(form.super || form.areas.includes('PRODUTIVIDADE')) && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Perfil na Produtividade" hint={form.super ? 'Administrador geral: vê todas as áreas e gerencia usuários.' : form.perfil === 'ADMIN' ? 'Importa e edita só na Produtividade.' : 'Só consulta.'}>
+              <Field label="Perfil na AT" hint={form.super ? 'Administrador geral: vê todas as áreas e gerencia usuários.' : form.perfil === 'ADMIN' ? 'Importa e edita só na AT.' : 'Só consulta.'}>
                 <Select value={form.super ? 'ADMIN' : form.perfil} disabled={form.super} onChange={(e) => setForm({ ...form, perfil: e.target.value as Form['perfil'] })}>
                   <option value="USUARIO">Usuário (consulta)</option>
-                  <option value="ADMIN">{form.super ? 'Administrador geral' : 'Administrador da Produtividade'}</option>
+                  <option value="ADMIN">{form.super ? 'Administrador geral' : 'Administrador da AT'}</option>
                 </Select>
               </Field>
-            <Field label="Contratos que pode ver (Produtividade)" hint="Nenhum marcado = os dois.">
+            <Field label="Contratos que pode ver (AT)" hint="Nenhum marcado = os dois.">
               <div className="flex gap-2">
                 {(['INTERIOR', 'VALE'] as Contrato[]).map((c) => (
                   <label key={c} className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium ${form.contratos.includes(c) ? 'border-brand/40 bg-brand/[0.07] text-brand' : 'border-line text-muted'}`}>

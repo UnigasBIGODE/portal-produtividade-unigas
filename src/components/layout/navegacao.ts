@@ -14,7 +14,7 @@ export interface ItemNav {
 }
 
 export const AREAS_INFO: Record<Area, { rotulo: string; curto: string; inicio: string; icon: typeof Users; descricao: string }> = {
-  PRODUTIVIDADE: { rotulo: 'Produtividade e custos', curto: 'Produtividade', inicio: '/', icon: Gauge, descricao: 'Gasistas, notas EXEC/NEXEC, custos e receita' },
+  PRODUTIVIDADE: { rotulo: 'AT', curto: 'AT', inicio: '/', icon: Gauge, descricao: 'Gasistas, notas EXEC/NEXEC, custos e receita' },
   HABITADO: { rotulo: 'Habitado (Prédios)', curto: 'Habitado', inicio: '/habitado', icon: Building2, descricao: 'Obras, etapas, medição (BM) e ligações' },
 };
 

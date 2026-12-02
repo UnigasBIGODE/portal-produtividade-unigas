@@ -312,7 +312,7 @@ function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boo
         </div>
 
         <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden px-4', r && 'px-3')} onClick={() => !desktop && fechar()}>
-          {areas.length > 1 && <SeletorArea area={area} areas={areas} recolhido={r} />}
+          {areas.length > 1 && <div className="lg:hidden"><SeletorArea area={area} areas={areas} recolhido={r} /></div>}
           {!r ? <p className="label-xs mb-2 px-3">{areas.length > 1 ? AREAS_INFO[area].curto : 'Menu'}</p> : <div className="mx-auto mb-2 h-px w-6 bg-line" />}
           <div className="space-y-0.5">
             {menuPrincipal.map((m, i) => (
@@ -424,9 +424,47 @@ function IndicadorAtualizando() {
   );
 }
 
+/** Menu das áreas no topo (desktop): AT · Habitado. */
+function MenuAreas({ area }: { area: Area }) {
+  const { areas } = useAuth();
+  const navigate = useNavigate();
+  const { perfil: perfilHab } = useHab();
+  if (areas.length < 2) return null;
+  const ir = (a: Area) => {
+    if (a === area) return;
+    try { localStorage.setItem('unigasprod_area', a); } catch { /* ignora */ }
+    navigate(a === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab)[0]?.to ?? '/habitado' : '/');
+  };
+  return (
+    <>
+      <nav aria-label="Áreas do portal" className="hidden h-11 shrink-0 items-center gap-1 rounded-full bg-[rgb(var(--fg)/0.045)] p-1 lg:flex">
+        {areas.map((a) => {
+          const I = AREAS_INFO[a].icon;
+          const ativo = a === area;
+          return (
+            <button
+              key={a}
+              type="button"
+              onClick={() => ir(a)}
+              aria-current={ativo ? 'page' : undefined}
+              title={AREAS_INFO[a].descricao}
+              className={cn('relative flex h-9 items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold transition-colors', ativo ? 'text-primary-fg' : 'text-muted hover:text-fg')}
+            >
+              {ativo && <motion.span layoutId="area-ativa" className="absolute inset-0 rounded-full bg-primary shadow-sm" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+              <I className="relative h-4 w-4" />
+              <span className="relative">{AREAS_INFO[a].curto}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <span className="hidden h-6 w-px shrink-0 bg-line lg:block" />
+    </>
+  );
+}
+
 function Topbar({ abrirMenu, abrirBusca }: { abrirMenu: () => void; abrirBusca: () => void }) {
   const { tema, alternar } = useTheme();
-  const { usuario } = useAuth();
+  const { usuario, areas } = useAuth();
   const loc = useLocation();
   const area = useAreaAtual();
   const migalhas = trilha(loc.pathname);
@@ -442,8 +480,9 @@ function Topbar({ abrirMenu, abrirBusca }: { abrirMenu: () => void; abrirBusca: 
         <button className="vg-botao h-10 w-10 shrink-0 lg:hidden" onClick={abrirMenu} aria-label="Abrir menu">
           <Menu className="h-[18px] w-[18px]" />
         </button>
+        <MenuAreas area={area} />
         <nav aria-label="Trilha" className="flex min-w-0 items-center gap-1.5 text-[13px]">
-          <span className="hidden text-muted xl:inline">{AREAS_INFO[area].curto}</span>
+          <span className={cn('hidden text-muted xl:inline', areas.length > 1 && 'xl:hidden')}>{AREAS_INFO[area].curto}</span>
           {migalhas.map((m, i) => {
             const ultimo = i === migalhas.length - 1;
             return (
