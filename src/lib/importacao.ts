@@ -10,8 +10,8 @@ import { ehCidadeDoVale } from './regioes';
 export const ALIASES: Record<string, string[]> = {
   nota: ['nota', 'n nota', 'no nota', 'numero nota', 'numero da nota', 'nota de servico', 'nota servico', 'n da nota', 'ordem'],
   status: ['status usuario', 'status do usuario', 'status usuario nota', 'status', 'situacao', 'status ordem', 'status da ordem'],
-  d: ['data conclusao', 'data de conclusao', 'data execucao', 'data de execucao', 'data encerramento', 'data atendimento', 'data baixa', 'dt conclusao', 'data da nota', 'data', 'data criacao', 'data de criacao', 'dt'],
-  tipo: ['tipo de servico', 'tipo servico', 'tipo do servico', 'servico', 'tipo', 'descricao servico', 'descricao do servico', 'atividade'],
+  d: ['fim avaria', 'fim da avaria', 'data fim avaria', 'data de fim avaria', 'data conclusao', 'data de conclusao', 'data execucao', 'data de execucao', 'data encerramento', 'data atendimento', 'data baixa', 'dt conclusao', 'data da nota', 'data', 'data criacao', 'data de criacao', 'dt'],
+  tipo: ['tipo de nota', 'tipo nota', 'tipo de servico', 'tipo servico', 'tipo do servico', 'servico', 'tipo', 'descricao servico', 'descricao do servico', 'atividade'],
   cidade: ['cidade', 'municipio', 'localidade'],
   gas: ['gasista', 'tecnico', 'executor', 'colaborador', 'nome gasista', 'nome do gasista', 'funcionario'],
   seg: ['seguimento', 'segmento'],
@@ -20,14 +20,17 @@ export const ALIASES: Record<string, string[]> = {
   ini: ['inicio', 'data inicio', 'data de inicio', 'inicio vigencia', 'vigencia inicio', 'data inicial', 'inicio do periodo', 'de'],
   fim: ['fim', 'data fim', 'data final', 'fim vigencia', 'vigencia fim', 'fim do periodo', 'ate', 'termino'],
   periodo: ['periodo', 'ciclo', 'competencia', 'vigencia'],
-  sal: ['salario', 'salario base', 'salario base encargos', 'salario encargos', 'salario e encargos', 'salario base e encargos', 'encargos'],
+  sal: ['media salarial', 'media salarial r', 'salario medio', 'salario', 'salario base', 'salario base encargos', 'salario encargos', 'salario e encargos', 'salario base e encargos', 'encargos'],
   comb: ['combustivel', 'gasto combustivel', 'gasto com combustivel'],
   ped: ['pedagio', 'gasto pedagio', 'gasto com pedagio'],
   out: ['outras', 'outras despesas', 'outras despesas operacionais', 'outras desp', 'outros', 'despesas operacionais'],
+  loc: ['locacao de veiculo', 'locacao de veiculo r', 'locacao veiculo', 'locacao', 'aluguel de veiculo', 'aluguel veiculo'],
+  svc: ['txt code prob', 'txt code prob.', 'txtcode prob', 'code prob', 'codigo problema', 'codigo do problema', 'servico executado'],
+  qtd: ['quantidade', 'qtd', 'qtde', 'texto'],
   meta: ['meta', 'meta ci', 'ci', 'produtividade esperada', 'meta ci produtividade esperada'],
   valor: ['valor', 'preco', 'valor unitario', 'preco unitario', 'valor comgas', 'valor pago', 'valor por servico', 'preco comgas', 'tarifa', 'valor r'],
 };
-export const ROTULO_CAMPO: Record<string, string> = { nota: 'Nota', status: 'Status', d: 'Data', tipo: 'Tipo de serviço', cidade: 'Cidade', gas: 'Gasista', seg: 'Seguimento', mot: 'Motivo NEXEC', contrato: 'Contrato', ini: 'Início', fim: 'Fim', periodo: 'Período', valor: 'Valor', sal: 'Salário', comb: 'Combustível', ped: 'Pedágio', out: 'Outras', meta: 'Meta CI' };
+export const ROTULO_CAMPO: Record<string, string> = { nota: 'Nota', status: 'Status', d: 'Data', tipo: 'Tipo de serviço', cidade: 'Cidade', gas: 'Gasista', seg: 'Seguimento', mot: 'Motivo NEXEC', contrato: 'Contrato', ini: 'Início', fim: 'Fim', periodo: 'Período', valor: 'Valor', sal: 'Salário', comb: 'Combustível', ped: 'Pedágio', out: 'Outras', loc: 'Locação de veículo', svc: 'Serviço executado', qtd: 'Quantidade', meta: 'Meta CI' };
 
 const norm = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const up = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
@@ -79,7 +82,8 @@ export function lerPeriodo(s: unknown, ref: string) {
   return lerData(de) && lerData(ate) && ate >= de ? { de, ate } : null;
 }
 
-export type LinhaNota = [string, string, 'EXEC' | 'NEXEC', string, string, string, string, string, Contrato];
+/** [nota, data, status, tipo, cidade, gasista, seguimento, motivo, contrato, serviços?] — serviços: "descrição×qtd|…" */
+export type LinhaNota = [string, string, 'EXEC' | 'NEXEC', string, string, string, string, string, Contrato, string?];
 export interface LinhaCusto {
   gasista: string;
   contrato: Contrato;
@@ -102,7 +106,9 @@ export interface LinhaPreco {
 
 export interface Analise {
   nome: string;
-  tipo: 'notas' | 'custos' | 'precos' | null;
+  tipo: 'notas' | 'custos' | 'precos' | 'servicos' | null;
+  /** Abas "COM SERVIÇO": [nota, serviço executado, quantidade]. */
+  servicos: [string, string, number][];
   erro?: string;
   mapa: Record<string, number>;
   cabecalho: unknown[];
@@ -131,7 +137,7 @@ export interface Padroes {
 
 /** Analisa uma tabela (linhas × colunas) e devolve as linhas normalizadas. */
 export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): Analise {
-  const r: Analise = { nome, tipo: null, mapa: {}, cabecalho: [], linhaCabecalho: -1, notas: [], custos: [], precos: [], ignoradas: 0, semData: 0, semContrato: 0, semVigencia: 0, porCadastro: 0, porCidade: 0, de: '', ate: '' };
+  const r: Analise = { nome, tipo: null, mapa: {}, cabecalho: [], linhaCabecalho: -1, notas: [], custos: [], precos: [], servicos: [], ignoradas: 0, semData: 0, semContrato: 0, semVigencia: 0, porCadastro: 0, porCidade: 0, de: '', ate: '' };
   linhas = linhas.filter((l) => l.some((c) => String(c ?? '').trim() !== ''));
   let melhor = 0;
   for (let i = 0; i < Math.min(15, linhas.length); i++) {
@@ -146,13 +152,29 @@ export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): A
   }
   if (melhor < 2) return { ...r, erro: 'Cabeçalhos não reconhecidos.' };
   const m = r.mapa;
-  const temCusto = ['sal', 'comb', 'ped', 'out'].some((k) => m[k] !== undefined);
-  r.tipo = m.status !== undefined ? 'notas' : temCusto && m.gas !== undefined ? 'custos' : m.valor !== undefined && m.tipo !== undefined && m.gas === undefined ? 'precos' : null;
+  const temCusto = ['sal', 'comb', 'ped', 'out', 'loc'].some((k) => m[k] !== undefined);
+  r.tipo = m.svc !== undefined && m.nota !== undefined && m.status === undefined ? 'servicos' : m.status !== undefined ? 'notas' : temCusto && m.gas !== undefined ? 'custos' : m.valor !== undefined && m.tipo !== undefined && m.gas === undefined ? 'precos' : null;
   if (!r.tipo) return { ...r, erro: 'Falta a coluna de Status (EXEC/NEXEC) para notas, Gasista + Salário/Combustível/Pedágio para custos, ou Tipo de serviço + Valor para a tabela de preços.' };
   if (r.tipo === 'notas' && m.gas === undefined) return { ...r, erro: 'A base de notas precisa da coluna GASISTA.' };
   const cel = (l: unknown[], k: string) => (m[k] === undefined ? '' : l[m[k]]);
+  if (r.tipo === 'servicos') {
+    for (const l of linhas.slice(r.linhaCabecalho + 1)) {
+      const nota = txt(cel(l, 'nota'));
+      const sv = String(cel(l, 'svc') ?? '').replace(/\s+/g, ' ').trim();
+      const q = m.qtd !== undefined ? lerNumeroBR(cel(l, 'qtd')) : 1;
+      if (!nota || !sv || !(q > 0)) {
+        r.ignoradas++;
+        continue;
+      }
+      r.servicos.push([nota, sv, q]);
+    }
+    return r;
+  }
+  // nome da aba ("VALE", "INTERIOR COM SERVIÇO", "CUSTO OPERACIONAL VALE") também diz o contrato
+  const nomeAba = norm(nome);
+  const cAba: Contrato | null = /\bvale\b/.test(nomeAba) ? 'VALE' : /\binterior\b/.test(nomeAba) ? 'INTERIOR' : null;
   for (const l of linhas.slice(r.linhaCabecalho + 1)) {
-    const cLido = m.contrato !== undefined ? contratoDe(cel(l, 'contrato'), null) : null;
+    const cLido = (m.contrato !== undefined ? contratoDe(cel(l, 'contrato'), null) : null) ?? (r.tipo !== 'precos' ? cAba : null);
     let c: Contrato = cLido ?? (p.contrato === 'AUTO' ? 'INTERIOR' : p.contrato);
     let origem: 'coluna' | 'cadastro' | 'cidade' | 'padrao' = cLido ? 'coluna' : 'padrao';
     if (!cLido && p.contrato === 'AUTO' && r.tipo !== 'precos') {
@@ -219,7 +241,7 @@ export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): A
       if (de > ate) [de, ate] = [ate, de];
       if (!r.de || de < r.de) r.de = de;
       if (!r.ate || ate > r.ate) r.ate = ate;
-      r.custos.push({ gasista: g, contrato: c, inicio: de, fim: ate, salario: lerNumeroBR(cel(l, 'sal')), combustivel: lerNumeroBR(cel(l, 'comb')), pedagio: lerNumeroBR(cel(l, 'ped')), outras: lerNumeroBR(cel(l, 'out')), meta: lerNumeroBR(cel(l, 'meta')) });
+      r.custos.push({ gasista: g, contrato: c, inicio: de, fim: ate, salario: lerNumeroBR(cel(l, 'sal')), combustivel: lerNumeroBR(cel(l, 'comb')), pedagio: lerNumeroBR(cel(l, 'ped')), outras: (lerNumeroBR(cel(l, 'out')) || 0) + (lerNumeroBR(cel(l, 'loc')) || 0), meta: lerNumeroBR(cel(l, 'meta')) });
     }
   }
   return r;

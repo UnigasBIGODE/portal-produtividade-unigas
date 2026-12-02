@@ -260,7 +260,7 @@ export default function VisaoGeral() {
                 </div>
                 {k.semPreco > 0 && (
                   <p className="text-[12.5px] text-warning">
-                    {fmtInt(k.semPreco)} notas sem preço cadastrado ({k.tiposSemPreco.size} tipos) não entram na receita
+                    {fmtInt(k.semPreco)} notas com serviço ou tipo sem preço ({k.tiposSemPreco.size} itens) — ficam fora da receita, total ou em parte
                     {isAdmin && <> · <Link to="/admin/precos" className="font-semibold underline">cadastrar preços</Link></>}
                   </p>
                 )}

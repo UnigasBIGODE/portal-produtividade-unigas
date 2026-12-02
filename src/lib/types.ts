@@ -62,6 +62,12 @@ export interface Nota {
   m: string; // motivo NEXEC
   /** Valor unitário pago pela Comgás por este tipo de serviço (NaN = sem preço cadastrado). */
   v: number;
+  /** Serviços executados ("descrição×qtd|…"), das abas "COM SERVIÇO". */
+  sv?: string;
+  /** Serviços da nota sem preço cadastrado. */
+  vf?: string[];
+  /** Valor estimado (NEXEC: média das EXEC do mesmo tipo e contrato). */
+  ve?: boolean;
   _q?: string;
 }
 
@@ -85,7 +91,7 @@ export interface DadosBrutos {
   de: string;
   ate: string;
   dic: string[];
-  linhas: [string, string, 0 | 1, 0 | 1, number, number, number, number, number][];
+  linhas: [string, string, 0 | 1, 0 | 1, number, number, number, number, number, number?][];
   custos: Custo[];
   precos: Preco[];
   geradoEm: string;
@@ -111,6 +117,10 @@ export interface Preco {
   fim: string;
   atualizado_em?: string;
   atualizado_por?: string;
+  /** Código SAP do serviço (tabela do aditivo). */
+  cod?: string;
+  /** SERVICO = preço por serviço executado; NOTA (padrão) = preço por tipo de nota. */
+  base?: 'NOTA' | 'SERVICO';
 }
 
 export interface Gasista {

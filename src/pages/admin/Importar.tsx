@@ -38,7 +38,8 @@ export default function Importar() {
   const hist = useQuery({ queryKey: ['importacoes'], queryFn: () => api<Importacao[]>('importacoes') });
 
   const analises: Analise[] = useMemo(() => [...fontes, ...(colado.trim() ? [{ nome: 'Texto colado', linhas: lerTexto(colado) }] : [])].map((f) => analisarTabela(f.nome, f.linhas, padroes)), [fontes, colado, padroes]);
-  const validas = analises.filter((a) => a.tipo && !a.erro && (a.notas.length || a.custos.length || a.precos.length));
+  const validas = analises.filter((a) => a.tipo && !a.erro && (a.notas.length || a.custos.length || a.precos.length || a.servicos.length));
+  const totalServicos = validas.reduce((s, a) => s + a.servicos.length, 0);
   const totalNotas = validas.reduce((s, a) => s + a.notas.length, 0);
   const totalCustos = validas.reduce((s, a) => s + a.custos.length, 0);
   const totalPrecos = validas.reduce((s, a) => s + a.precos.length, 0);
@@ -61,7 +62,10 @@ export default function Importar() {
     const lote = Math.random().toString(36).slice(2, 10);
     let novas = 0, atualizadas = 0, ignoradas = 0, removidas = 0;
     try {
-      const notas = validas.flatMap((a) => a.notas);
+      // serviços executados (abas "COM SERVIÇO") viram a 10ª coluna de cada nota: "descrição×qtd|…"
+      const porNota = new Map<string, string[]>();
+      validas.flatMap((a) => a.servicos).forEach(([n, sv, q]) => porNota.set(n, [...(porNota.get(n) ?? []), `${sv}×${q}`]));
+      const notas = validas.flatMap((a) => a.notas).map((n) => (totalServicos ? ([n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], (porNota.get(n[0]) ?? []).join("|")] as typeof n) : n));
       const datasContratos = modo === 'substituirPeriodo' ? [...new Set(notas.map((n) => `${n[1]}|${n[8]}`))] : [];
       for (let i = 0; i < notas.length; i += LOTE) {
         setProgresso({ feito: i, total: notas.length, rotulo: 'Enviando notas' });
@@ -177,7 +181,7 @@ export default function Importar() {
             {analises.map((a, i) => (
               <Card key={a.nome + i} className="p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tom={a.erro ? 'danger' : a.tipo === 'notas' ? 'neutral' : a.tipo === 'precos' ? 'success' : 'warning'}>{a.erro ? 'Não reconhecida' : a.tipo === 'notas' ? 'Base de notas' : a.tipo === 'precos' ? 'Preços Comgás' : 'Custos por gasista'}</Badge>
+                  <Badge tom={a.erro ? 'danger' : a.tipo === 'notas' ? 'neutral' : a.tipo === 'precos' || a.tipo === 'servicos' ? 'success' : 'warning'}>{a.erro ? 'Não reconhecida' : a.tipo === 'notas' ? 'Base de notas' : a.tipo === 'precos' ? 'Preços Comgás' : a.tipo === 'servicos' ? 'Serviços executados' : 'Custos por gasista'}</Badge>
                   <p className="min-w-0 flex-1 truncate text-[14px] font-semibold">{a.nome}</p>
                   {a.nome !== 'Texto colado' && (
                     <Button size="sm" variant="ghost" onClick={() => setFontes((x) => x.filter((f) => f.nome !== a.nome))} aria-label={`Remover ${a.nome}`}>
@@ -193,6 +197,10 @@ export default function Importar() {
                       {a.tipo === 'notas' ? (
                         <>
                           <b className="text-fg">{fmtInt(a.notas.length)}</b> notas · EXEC {fmtInt(a.notas.filter((n) => n[2] === 'EXEC').length)} · NEXEC {fmtInt(a.notas.filter((n) => n[2] === 'NEXEC').length)} · {fmtInt(new Set(a.notas.map((n) => n[5])).size)} gasistas · de <b className="text-fg">{fmtD(a.de)}</b> a <b className="text-fg">{fmtD(a.ate)}</b>
+                        </>
+                      ) : a.tipo === 'servicos' ? (
+                        <>
+                          <b className="text-fg">{fmtInt(a.servicos.length)}</b> serviços executados em {fmtInt(new Set(a.servicos.map((x) => x[0])).size)} notas · {fmtInt(new Set(a.servicos.map((x) => x[1])).size)} códigos diferentes — a receita é calculada por serviço com a tabela de preços do aditivo
                         </>
                       ) : a.tipo === 'precos' ? (
                         <>

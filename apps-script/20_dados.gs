@@ -19,7 +19,7 @@ function notasDaAba_(nome) {
       var d = iso_(r[1]);
       if (!d) continue;
       // [nota, data, status(1=NEXEC), tipo, cidade, gasista, seguimento, motivo, contrato]
-      out.push([texto_(r[0]), d, String(r[2]) === 'NEXEC' ? 1 : 0, texto_(r[3]), texto_(r[4]), texto_(r[5]), texto_(r[6]), texto_(r[7]), String(r[8]) === 'VALE' ? 1 : 0]);
+      out.push([texto_(r[0]), d, String(r[2]) === 'NEXEC' ? 1 : 0, texto_(r[3]), texto_(r[4]), texto_(r[5]), texto_(r[6]), texto_(r[7]), String(r[8]) === 'VALE' ? 1 : 0, texto_(r[11])]);
     }
   }
   cacheGravar_(chave, out);
@@ -51,8 +51,8 @@ function acaoDados_(u, p) {
     notasDaAba_(nome).forEach(function (r) {
       if (r[1] < de || r[1] > ate) return;
       if ((soInterior && r[8] === 1) || (soVale && r[8] === 0)) return;
-      // [nota, data, contrato, status, tipo, cidade, gasista, seguimento, motivo]
-      linhas.push([r[0], r[1], r[8], r[2], D(r[3]), D(r[4]), D(r[5]), D(r[6]), D(r[7])]);
+      // [nota, data, contrato, status, tipo, cidade, gasista, seguimento, motivo, servicos]
+      linhas.push([r[0], r[1], r[8], r[2], D(r[3]), D(r[4]), D(r[5]), D(r[6]), D(r[7]), D(r[9] || '')]);
     });
   });
   var custos = lerTabela_('Custos').linhas
@@ -81,7 +81,7 @@ function acaoImportarNotas_(u, p) {
       var c = contratoValido_(r[8]);
       if (!d || (st !== 'EXEC' && st !== 'NEXEC') || !c || !texto_(r[5])) { ignoradas++; return; }
       var aba = abaDaData_(d);
-      (porAba[aba] = porAba[aba] || []).push([texto_(r[0]), d, st, texto_(r[3]).toUpperCase(), texto_(r[4]).toUpperCase(), texto_(r[5]).toUpperCase(), texto_(r[6]).toUpperCase(), texto_(r[7]), c]);
+      (porAba[aba] = porAba[aba] || []).push([texto_(r[0]), d, st, texto_(r[3]).toUpperCase(), texto_(r[4]).toUpperCase(), texto_(r[5]).toUpperCase(), texto_(r[6]).toUpperCase(), texto_(r[7]), c, r[9] === undefined || r[9] === null ? undefined : String(r[9]).slice(0, 45000)]);
     });
     var novas = 0, atualizadas = 0, removidas = 0, agora = agoraIso_(), lote = String(p.lote || uuid_());
     var datasCtr = {};
@@ -125,7 +125,9 @@ function acaoImportarNotas_(u, p) {
       var pos = {};
       atuais.forEach(function (r, i) { var k = texto_(r[0]); if (k) pos[k] = i; });
       porAba[nome].forEach(function (r) {
-        var linha = ["'" + r[0], "'" + r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], agora, lote];
+        var linha = ["'" + r[0], "'" + r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], agora, lote, r[9] === undefined || r[9] === null ? '' : String(r[9])];
+        // sem a aba de serviços no arquivo, mantém os serviços já gravados da nota
+        if ((r[9] === undefined || r[9] === null) && r[0] && pos[r[0]] !== undefined) linha[11] = atuais[pos[r[0]]][11] || '';
         if (!dMin || r[1] < dMin) dMin = r[1];
         if (!dMax || r[1] > dMax) dMax = r[1];
         if (r[0] && pos[r[0]] !== undefined) { atuais[pos[r[0]]] = linha; atualizadas++; }
@@ -406,7 +408,7 @@ function acaoExcluirAnexo_(u, p) {
 // ---------------------------------------------------------------- tabela de preços da Comgás (por tipo de serviço)
 
 function precoPublico_(p) {
-  return { id: p.id, tipo: texto_(p.tipo).toUpperCase(), contrato: contratoValido_(p.contrato), valor: num_(p.valor), inicio: iso_(p.inicio), fim: iso_(p.fim), atualizado_em: texto_(p.atualizado_em), atualizado_por: p.atualizado_por || '' };
+  return { id: p.id, tipo: texto_(p.tipo).toUpperCase(), contrato: contratoValido_(p.contrato), valor: num_(p.valor), inicio: iso_(p.inicio), fim: iso_(p.fim), atualizado_em: texto_(p.atualizado_em), atualizado_por: p.atualizado_por || '', cod: texto_(p.cod), base: texto_(p.base) === 'SERVICO' ? 'SERVICO' : 'NOTA' };
 }
 
 function acaoPrecos_() {
@@ -414,7 +416,7 @@ function acaoPrecos_() {
 }
 
 function validarPreco_(p) {
-  var r = { tipo: texto_(p.tipo).toUpperCase(), contrato: contratoValido_(p.contrato), valor: num_(p.valor), inicio: iso_(p.inicio), fim: iso_(p.fim) };
+  var r = { tipo: texto_(p.tipo).toUpperCase(), contrato: contratoValido_(p.contrato), valor: num_(p.valor), inicio: iso_(p.inicio), fim: iso_(p.fim), cod: texto_(p.cod), base: texto_(p.base) === 'SERVICO' ? 'SERVICO' : 'NOTA' };
   if (!r.tipo) throw Erro_('Cada preço precisa do tipo de serviço.', 'VALIDACAO');
   if (!(r.valor >= 0)) throw Erro_('Valor inválido para ' + r.tipo + '.', 'VALIDACAO');
   if (r.inicio && r.fim && r.inicio > r.fim) { var x = r.inicio; r.inicio = r.fim; r.fim = x; }
@@ -425,6 +427,7 @@ function gravarPrecos_(t) {
   t.linhas.forEach(function (c) {
     c.inicio = c.inicio ? "'" + iso_(c.inicio) : '';
     c.fim = c.fim ? "'" + iso_(c.fim) : '';
+    c.cod = c.cod ? "'" + texto_(c.cod) : '';
   });
   gravarTabela_(t);
   _memo['t:Precos'] = null;
@@ -452,11 +455,12 @@ function acaoSalvarPrecos_(u, p) {
 /** Planilha de preços: substitui o preço com o mesmo tipo + contrato + início. */
 function acaoImportarPrecos_(u, p) {
   var t = lerTabela_('Precos', true), agora = agoraIso_(), novas = 0, atualizadas = 0, ignoradas = 0, pos = {};
-  t.linhas.forEach(function (c, i) { pos[[texto_(c.tipo).toUpperCase(), contratoValido_(c.contrato), iso_(c.inicio)].join('|')] = i; });
+  var baseDe = function (c) { return texto_(c.base) === 'SERVICO' ? 'SERVICO' : 'NOTA'; };
+  t.linhas.forEach(function (c, i) { pos[[baseDe(c), texto_(c.tipo).toUpperCase(), contratoValido_(c.contrato), iso_(c.inicio)].join('|')] = i; });
   (p.linhas || []).forEach(function (c) {
     var v;
     try { v = validarPreco_(c); } catch (e) { ignoradas++; return; }
-    var k = [v.tipo, v.contrato, v.inicio].join('|'), alvo;
+    var k = [v.base, v.tipo, v.contrato, v.inicio].join('|'), alvo;
     if (pos[k] !== undefined) { alvo = t.linhas[pos[k]]; atualizadas++; }
     else { alvo = { id: uuid_() }; pos[k] = t.linhas.length; t.linhas.push(alvo); novas++; }
     Object.keys(v).forEach(function (kk) { alvo[kk] = v[kk]; });

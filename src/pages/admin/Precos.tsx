@@ -4,12 +4,13 @@ import { BadgeDollarSign, Plus, Save, Trash2, Undo2 } from 'lucide-react';
 import { api, mensagemErro } from '@/lib/api';
 import { useFiltros } from '@/context/FiltrosContext';
 import { usePrecos, useTitulo } from '@/hooks/queries';
-import { chaveTipo, criarPrecificador } from '@/lib/precos';
+import { chaveTipo, criarPrecificador, ehServico } from '@/lib/precos';
+import { PrecosServicos } from './PrecosServicos';
 import { maior, agrupar } from '@/lib/motor';
 import { fmtD } from '@/lib/datas';
 import { fmtBRL, fmtInt, lerNumeroBR } from '@/lib/utils';
 import type { Contrato, Preco } from '@/lib/types';
-import { Aviso, Badge, Button, Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui';
+import { Aviso, Badge, Button, Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from '@/components/ui';
 import { useToast } from '@/components/Toast';
 
 type Editavel = Preco & { _novo?: boolean; _sujo?: boolean };
@@ -26,9 +27,10 @@ export default function Precos() {
   const [lista, setLista] = useState<Editavel[]>([]);
   const [excluir, setExcluir] = useState<string[]>([]);
   const [salvando, setSalvando] = useState(false);
+  const [aba, setAba] = useState<'servico' | 'nota'>('servico');
   useEffect(() => {
     if (q.data) {
-      setLista(q.data.map((p) => ({ ...p })));
+      setLista(q.data.filter((p) => !ehServico(p)).map((p) => ({ ...p })));
       setExcluir([]);
     }
   }, [q.data]);
@@ -93,11 +95,12 @@ export default function Precos() {
       <PageHeader
         eyebrow="Administração"
         title="Preços Comgás"
-        subtitle="Quanto a Comgás paga por cada tipo de serviço. Cada nota EXEC vira receita pelo preço do tipo dela, e a margem é a receita menos o custo operacional."
+        subtitle="Quanto a Comgás paga. Com a tabela do aditivo, cada nota EXEC vira receita pela soma dos serviços executados nela; sem os serviços, vale o preço por tipo de nota. Margem = receita − custo operacional."
         actions={
+          aba === 'nota' && (
           <>
             {sujos > 0 && (
-              <Button variant="ghost" onClick={() => { setLista((q.data ?? []).map((p) => ({ ...p }))); setExcluir([]); }}>
+              <Button variant="ghost" onClick={() => { setLista((q.data ?? []).filter((p) => !ehServico(p)).map((p) => ({ ...p }))); setExcluir([]); }}>
                 <Undo2 className="h-4 w-4" /> Descartar
               </Button>
             )}
@@ -105,12 +108,16 @@ export default function Precos() {
               <Save className="h-4 w-4" /> Salvar {sujos ? `(${sujos})` : ''}
             </Button>
           </>
+          )
         }
       />
+      <Tabs value={aba} onChange={setAba} itens={[{ value: 'servico', label: 'Por serviço (aditivo)' }, { value: 'nota', label: 'Por tipo de nota' }]} className="mb-5" />
       {q.isLoading ? (
         <Skeleton className="h-72" />
       ) : q.isError ? (
         <Card><ErrorState mensagem={mensagemErro(q.error)} onRetry={() => q.refetch()} /></Card>
+      ) : aba === 'servico' ? (
+        <PrecosServicos precos={q.data ?? []} />
       ) : (
         <div className="space-y-4">
           {semPreco.length > 0 && (

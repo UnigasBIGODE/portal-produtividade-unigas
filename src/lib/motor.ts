@@ -4,7 +4,7 @@
  */
 import type { Custo, Dados, Filtros, Nota, Preco } from './types';
 import { diasEntre, sobreposicao } from './datas';
-import { criarPrecificador } from './precos';
+import { valorarNotas } from './precos';
 
 export interface Janela {
   de: string;
@@ -155,10 +155,12 @@ export function resumir(r: Recorte): Resumo {
   const tiposSemPreco = new Map<string, number>();
   for (const n of r.ns) {
     n.s === 'EXEC' ? k.nsE++ : k.nsN++;
-    if (isNaN(n.v)) {
+    if (isNaN(n.v) || n.vf?.length) {
       semPreco++;
-      inc(tiposSemPreco, n.t);
-    } else if (n.s === 'EXEC') receita += n.v;
+      (n.vf?.length ? n.vf : [n.t]).forEach((t) => inc(tiposSemPreco, t));
+    }
+    if (isNaN(n.v)) continue;
+    if (n.s === 'EXEC') receita += n.v;
     else receitaPerdida += n.v;
   }
   const eb = execPorChave(r.ns), gs = new Set<string>(), mk = new Set<string>();
@@ -337,20 +339,17 @@ export function custosPorContrato(r: Recorte) {
   return out;
 }
 
-export function decodificar(b: { dic: string[]; linhas: [string, string, 0 | 1, 0 | 1, number, number, number, number, number][]; custos: Custo[]; precos?: Preco[]; de: string; ate: string; geradoEm: string }): Dados {
+export function decodificar(b: { dic: string[]; linhas: [string, string, 0 | 1, 0 | 1, number, number, number, number, number, number?][]; custos: Custo[]; precos?: Preco[]; de: string; ate: string; geradoEm: string }): Dados {
   const D = b.dic;
   const precos = b.precos ?? [];
-  const preco = criarPrecificador(precos);
+  const notas = b.linhas.map((r) => ({ n: r[0], d: r[1], c: r[2] ? 'VALE' : 'INTERIOR', s: r[3] ? 'NEXEC' : 'EXEC', t: D[r[4]], ci: D[r[5]], g: D[r[6]], sg: D[r[7]], m: D[r[8]], v: NaN, sv: r[9] !== undefined ? D[r[9]] || undefined : undefined }) as Nota);
+  valorarNotas(notas, precos);
   return {
     de: b.de,
     ate: b.ate,
     geradoEm: b.geradoEm,
     custos: b.custos,
     precos,
-    notas: b.linhas.map((r) => {
-      const n = { n: r[0], d: r[1], c: r[2] ? 'VALE' : 'INTERIOR', s: r[3] ? 'NEXEC' : 'EXEC', t: D[r[4]], ci: D[r[5]], g: D[r[6]], sg: D[r[7]], m: D[r[8]], v: NaN } as Nota;
-      n.v = preco(n);
-      return n;
-    }),
+    notas,
   };
 }
