@@ -7,6 +7,7 @@ import {
   forwardRef,
   isValidElement,
   useEffect,
+  useLayoutEffect,
   useRef,
   useId,
   useState,
@@ -242,6 +243,13 @@ export function Select({ className, children, style, value, defaultValue, onChan
   const visiveis = q ? opcoes.filter((o) => semAcento(o.texto).includes(q)) : opcoes;
   const tecla = useRef({ texto: '', t: 0 });
   const ariaLabel = (resto as { 'aria-label'?: string })['aria-label'];
+  // Dentro de janelas (Dialog) usa o <select> nativo: a lista flutuante sobre o desfoque da janela
+  // fica invisível em alguns Chrome/Windows. O nativo sempre aparece.
+  const ancora = useRef<HTMLSpanElement>(null);
+  const [nativo, setNativo] = useState(false);
+  useLayoutEffect(() => {
+    if (ancora.current?.closest('[role="dialog"]')) setNativo(true);
+  }, []);
 
   const posicionar = () => {
     const b = botao.current?.getBoundingClientRect();
@@ -339,8 +347,36 @@ export function Select({ className, children, style, value, defaultValue, onChan
   }
 
   const vazio = !sel || sel.value === '';
+  if (nativo)
+    return (
+      <span ref={ancora} className="relative block">
+        {icone && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted [&>svg]:h-4 [&>svg]:w-4">{icone}</span>}
+        <select
+          id={id}
+          name={name}
+          aria-label={ariaLabel}
+          disabled={disabled}
+          value={atual}
+          onChange={(e) => {
+            if (value === undefined) setInterno(e.target.value);
+            const alvo = { value: e.target.value, name };
+            onChange?.({ target: alvo, currentTarget: alvo });
+          }}
+          style={style}
+          className={cn(campoBase, 'h-10 w-full cursor-pointer appearance-none pr-9', icone && 'pl-9', ativo && 'border-brand/35 bg-brand/[0.06]', disabled && 'cursor-not-allowed opacity-50', className)}
+        >
+          {opcoes.map((o) => (
+            <option key={o.value} value={o.value} disabled={o.disabled}>
+              {o.texto}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+      </span>
+    );
   return (
     <>
+      <span ref={ancora} hidden />
       <button
         ref={botao}
         type="button"
