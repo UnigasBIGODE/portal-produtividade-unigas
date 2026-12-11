@@ -356,7 +356,7 @@ export function Select({ className, children, style, value, defaultValue, onChan
         style={style}
         className={cn(
           campoBase,
-          'lg-track group relative flex h-10 items-center gap-2 pr-9 text-left transition-[border-color,box-shadow,background-color] duration-200',
+          'lg-track group relative flex h-10 select-none items-center gap-2 pr-9 text-left transition-[border-color,box-shadow,background-color] duration-200',
           'hover:border-fg/20 hover:shadow-sm',
           aberto && 'border-brand/50 ring-4 ring-brand/10',
           ativo && !aberto && 'border-brand/35 bg-brand/[0.06] text-fg',
