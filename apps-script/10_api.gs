@@ -32,6 +32,8 @@ var ACOES = {
   salvarUsuario: { super: true, fn: acaoSalvarUsuario_ },
   salvarConfig: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarConfig_ },
   precos: { area: 'PRODUTIVIDADE', fn: acaoPrecos_ },
+  placas: { area: 'PRODUTIVIDADE', fn: acaoPlacas_ },
+  salvarPlacas: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarPlacas_ },
   salvarPrecos: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarPrecos_ },
   importarPrecos: { admin: true, area: 'PRODUTIVIDADE', fn: acaoImportarPrecos_ },
   salvarContratosGasistas: { admin: true, area: 'PRODUTIVIDADE', fn: acaoSalvarContratosGasistas_ },

@@ -71,3 +71,8 @@ export function usePrecos() {
   const { usuario } = useAuth();
   return useQuery({ queryKey: ['precos', usuario?.id], queryFn: () => api<Preco[]>('precos'), staleTime: 60_000, enabled: !!usuario && areasDo(usuario).includes('PRODUTIVIDADE') });
 }
+
+export function usePlacas() {
+  const { usuario } = useAuth();
+  return useQuery({ queryKey: ['placas', usuario?.id], queryFn: () => api<import('@/lib/types').Placa[]>('placas'), staleTime: 60_000, enabled: !!usuario && areasDo(usuario).includes('PRODUTIVIDADE') });
+}

@@ -525,3 +525,57 @@ function acaoSalvarContratosGasistas_(u, p) {
     lock.releaseLock();
   }
 }
+
+/* ── Placas: qual gasista estava com cada carro, por período ──────────────── */
+function normPlaca_(v) { return texto_(v).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+function acaoPlacas_() {
+  return lerTabela_('Placas').linhas.map(function (r) {
+    return { id: String(r.id), placa: normPlaca_(r.placa), gasista: texto_(r.gasista), inicio: iso_(r.inicio), fim: iso_(r.fim), obs: texto_(r.obs), atualizado_em: texto_(r.atualizado_em), atualizado_por: texto_(r.atualizado_por) };
+  });
+}
+
+/**
+ * { salvar: [{id?, placa, gasista, inicio, fim?, obs?}], excluir: [id] }
+ * Ao lançar uma troca sem fim, o período em aberto da mesma placa é fechado no dia anterior.
+ * Recusa períodos sobrepostos da mesma placa.
+ */
+function acaoSalvarPlacas_(u, p) {
+  var t = lerTabela_('Placas', true), agora = agoraIso_();
+  var excluir = {};
+  (p.excluir || []).forEach(function (id) { excluir[id] = true; });
+  t.linhas = t.linhas.filter(function (c) { return !excluir[c.id]; });
+  t.linhas.forEach(function (c) { c.placa = normPlaca_(c.placa); c.inicio = iso_(c.inicio); c.fim = iso_(c.fim); });
+  var diaAntes = function (d) { return new Date(Date.parse(d + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10); };
+  (p.salvar || []).forEach(function (c) {
+    var v = { placa: normPlaca_(c.placa), gasista: texto_(c.gasista), inicio: iso_(c.inicio), fim: iso_(c.fim), obs: texto_(c.obs) };
+    if (!v.placa) throw Erro_('Informe a placa.', 'VALIDACAO');
+    if (!v.gasista) throw Erro_('Informe o gasista da placa ' + v.placa + '.', 'VALIDACAO');
+    if (!v.inicio) throw Erro_('Informe a data de início da placa ' + v.placa + '.', 'VALIDACAO');
+    if (v.fim && v.fim < v.inicio) throw Erro_('O fim é antes do início (placa ' + v.placa + ').', 'VALIDACAO');
+    var alvo = c.id ? t.linhas.filter(function (x) { return x.id === c.id; })[0] : null;
+    if (!alvo) {
+      // troca de carro: fecha o período em aberto anterior da mesma placa
+      t.linhas.forEach(function (x) {
+        if (x.placa === v.placa && !x.fim && x.inicio < v.inicio) { x.fim = diaAntes(v.inicio); x.atualizado_em = agora; x.atualizado_por = u.nome; }
+      });
+      alvo = { id: c.id || uuid_() }; t.linhas.push(alvo);
+    }
+    Object.keys(v).forEach(function (k) { alvo[k] = v[k]; });
+    alvo.atualizado_em = agora; alvo.atualizado_por = u.nome;
+  });
+  // sobreposição da mesma placa
+  var por = {};
+  t.linhas.forEach(function (x) { (por[x.placa] = por[x.placa] || []).push(x); });
+  Object.keys(por).forEach(function (k) {
+    var l = por[k].sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; });
+    for (var i = 1; i < l.length; i++) {
+      var fimAnt = l[i - 1].fim || '9999-12-31';
+      if (l[i].inicio <= fimAnt) throw Erro_('A placa ' + k + ' ficaria com dois gasistas ao mesmo tempo (' + l[i - 1].gasista + ' e ' + l[i].gasista + ' a partir de ' + l[i].inicio + '). Ajuste as datas.', 'VALIDACAO');
+    }
+  });
+  t.linhas.forEach(function (c) { c.inicio = c.inicio ? "'" + c.inicio : ''; c.fim = c.fim ? "'" + c.fim : ''; c.placa = "'" + c.placa; });
+  gravarTabela_(t);
+  _memo['t:Placas'] = null;
+  return acaoPlacas_();
+}

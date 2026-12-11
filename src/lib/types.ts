@@ -185,3 +185,15 @@ export interface Filtros {
 }
 
 export const FILTROS_PADRAO: Filtros = { de: '', ate: '', c: 'all', s: 'all', sg: 'all', ci: 'all', q: '', g: null, t: null };
+
+/** Placa de carro com o gasista que estava com ela num período (fim vazio = até hoje). */
+export interface Placa {
+  id: string;
+  placa: string;
+  gasista: string;
+  inicio: string;
+  fim: string;
+  obs: string;
+  atualizado_em?: string;
+  atualizado_por?: string;
+}

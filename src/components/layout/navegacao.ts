@@ -1,4 +1,4 @@
-import {
+import { Car,
   BadgeDollarSign, Bell, Building, ClipboardPen, DoorOpen, Building2, ClipboardList, Columns3, Contact, Flame, Gauge, HardHat, LayoutDashboard, Link2, ListChecks, MapPin, MapPinned, PlugZap, Receipt, SlidersHorizontal, Upload, UserCog, Users, UsersRound, Wallet,
 } from 'lucide-react';
 import type { Area, PerfilHab } from '@/lib/types';
@@ -51,6 +51,7 @@ export const ADMIN: ItemNav[] = [
   { to: '/admin/importar', label: 'Importar dados', icon: Upload, descricao: 'Notas e custos (Excel, CSV ou colar)' },
   { to: '/admin/gasistas', label: 'Gasistas e contratos', icon: UsersRound, descricao: 'Contrato de cada gasista (INTERIOR ou VALE)' },
   { to: '/admin/precos', label: 'Preços Comgás', icon: BadgeDollarSign, descricao: 'Valor pago por tipo de serviço (receita)' },
+  { to: '/admin/placas', label: 'Placas e gasistas', icon: Car, descricao: 'Com quem estava cada carro, por período' },
   { to: '/admin/custos', label: 'Custos', icon: Wallet, descricao: 'Salário, combustível, pedágio e metas' },
   { to: '/admin/usuarios', label: 'Usuários', icon: Contact, descricao: 'Acessos, áreas e perfis' },
   { to: '/admin/municipios', label: 'Municípios', icon: MapPinned, descricao: 'Coordenadas do mapa' },
