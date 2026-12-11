@@ -1,5 +1,5 @@
 import {
-  BadgeDollarSign, Bell, Building2, ClipboardList, Columns3, Contact, Flame, Gauge, HardHat, LayoutDashboard, Link2, ListChecks, MapPin, MapPinned, PlugZap, Receipt, SlidersHorizontal, Upload, UserCog, Users, UsersRound, Wallet,
+  BadgeDollarSign, Bell, Building, ClipboardPen, DoorOpen, Building2, ClipboardList, Columns3, Contact, Flame, Gauge, HardHat, LayoutDashboard, Link2, ListChecks, MapPin, MapPinned, PlugZap, Receipt, SlidersHorizontal, Upload, UserCog, Users, UsersRound, Wallet,
 } from 'lucide-react';
 import type { Area, PerfilHab } from '@/lib/types';
 
@@ -30,8 +30,10 @@ const GESTAO: PerfilHab[] = ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'ADMINISTRATI
 
 export const MENU_HAB: ItemNav[] = [
   { to: '/habitado', label: 'Dashboard', icon: LayoutDashboard, end: true, descricao: 'Obras, BMs, ligações e o que precisa de atenção', perfis: GESTAO },
+  { to: '/habitado/campo', label: 'OS de campo', icon: ClipboardPen, descricao: 'Adequação por apartamento e visita sem execução', perfis: ['INSTALADOR', 'ENCARREGADO', 'SUPERVISOR', 'ADMIN'] },
   { to: '/habitado/avanco', label: 'Minhas obras', icon: HardHat, descricao: 'Lançar avanço em campo', perfis: ['ENCARREGADO', 'LIGACAO', 'ADMIN', 'SUPERVISOR'] },
   { to: '/habitado/obras', label: 'Obras', icon: Building2, descricao: 'Cronograma LNC 2026 e 2027', perfis: GESTAO },
+  { to: '/habitado/apartamentos', label: 'Apartamentos', icon: DoorOpen, descricao: 'Mapa do prédio, histórico, relatório e teste do ramal', perfis: ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'ADMINISTRATIVO', 'ENCARREGADO'] },
   { to: '/habitado/etapas', label: 'Etapas', icon: ListChecks, descricao: 'Da nota de infra ao envio ao cliente', perfis: GESTAO },
   { to: '/habitado/medicao', label: 'Medição (BM)', icon: Receipt, descricao: 'Boletins de medição e prazos', perfis: ['ADMIN', 'COORDENACAO', 'SUPERVISOR'] },
   { to: '/habitado/ligacao', label: 'Ligação', icon: PlugZap, descricao: 'Programado × realizado e BP', perfis: ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'LIGACAO'] },
@@ -39,6 +41,7 @@ export const MENU_HAB: ItemNav[] = [
 ];
 
 export const ADMIN_HAB: ItemNav[] = [
+  { to: '/habitado/cadastro', label: 'Cadastro de apartamentos', icon: Building, descricao: 'Blocos, andares e unidades pelo checklist da Comgás', perfis: ['ADMIN', 'ADMINISTRATIVO', 'SUPERVISOR'] },
   { to: '/habitado/importar', label: 'Importar cronograma e BMs', icon: Upload, descricao: 'CRONOGRAMA LNC e BMS PENDENTES', perfis: ['ADMIN'] },
   { to: '/habitado/vinculos', label: 'Vínculo de BMs', icon: Link2, descricao: 'BMs que não casaram com uma obra', perfis: ['ADMIN'] },
   { to: '/habitado/pendencias', label: 'A confirmar', icon: ClipboardList, descricao: 'Códigos e dados não interpretados', perfis: ['ADMIN', 'SUPERVISOR'] },

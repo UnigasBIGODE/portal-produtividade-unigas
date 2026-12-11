@@ -203,6 +203,8 @@ export interface HabDados {
   pendencias: Pendencia[];
   config: HabConfig;
   importacao: { em: string; por: string; arquivos: string; resumo: string } | null;
+  /** Contadores das adequações por apartamento, por obra. */
+  aptos?: import('./adequacao').ResumoApto[];
   /** O servidor tirou os valores em R$ (perfil sem acesso a valores). */
   semValores?: boolean;
 }

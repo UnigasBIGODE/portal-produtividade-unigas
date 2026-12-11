@@ -65,6 +65,7 @@ export function VerComo() {
         <option key={s} value={`ENCARREGADO|${s}`}>Ver como: Encarregado {ENCARREGADOS[s]?.nome ?? s} ({s})</option>
       ))}
       <option value="LIGACAO|JR">Ver como: Ligação (José Rafael)</option>
+      <option value="INSTALADOR|">Ver como: Instalador</option>
     </Select>
   );
 }

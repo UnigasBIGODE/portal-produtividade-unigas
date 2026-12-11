@@ -27,6 +27,7 @@ function pastaDemo(id: string): Record<string, unknown> {
   return {
     getId: () => id,
     isTrashed: () => false,
+    getUrl: () => '#pasta-demo',
     getFoldersByName: () => ({ hasNext: () => false, next: () => null }),
     createFolder: (nome: string) => pastaDemo('pasta-demo-' + nome.length),
     createFile: (b: { getName: () => string; getContentType: () => string; getBytes: () => number[] }) => {
@@ -201,9 +202,10 @@ export const globais = {
     getFileById: (id) => {
       const a = estado.arquivos[id];
       if (!a) throw new Error('Arquivo não encontrado');
-      return { getBlob: () => blob(assinado(Array.from(atob(a.b64), (c) => c.charCodeAt(0))), a.mime, a.nome), setTrashed: () => { delete estado.arquivos[id]; } };
+      return { getBlob: () => blob(assinado(Array.from(atob(a.b64), (c) => c.charCodeAt(0))), a.mime, a.nome), setTrashed: () => { delete estado.arquivos[id]; }, makeCopy: () => ({ getId: () => id }) };
     },
   },
+  HtmlService: { createHtmlOutput: (h: string) => ({ getAs: () => blob(utf8(h), 'application/pdf', 'relatorio.pdf') }) },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ setMimeType() { return this; }, getContent: () => s }) },
   ScriptApp: {
     getProjectTriggers: () => [],

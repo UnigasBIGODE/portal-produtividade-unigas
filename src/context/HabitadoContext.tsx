@@ -54,6 +54,7 @@ function recortar(d: HabDados, perfil: PerfilHab | null, sigla: string): HabDado
     const so = <T extends { o: string }>(l: T[]) => l.filter((y) => minhas.has(y.o));
     x = { ...d, obras: d.obras.filter((o) => minhas.has(o.id)), dias: so(d.dias), etapas: so(d.etapas), avancos: so(d.avancos), ligacoes: so(d.ligacoes), metas: [], bms: [], pendencias: [] };
   } else if (perfil === 'LIGACAO') x = { ...d, bms: [], pendencias: [] };
+  else if (perfil === 'INSTALADOR') x = { ...d, obras: d.obras.filter((o) => o.status !== 'ENCERRADA'), dias: [], etapas: [], bms: [], avancos: [], ligacoes: [], metas: [], pendencias: [] };
   if (!perfil || !VALORES.includes(perfil))
     x = { ...x, semValores: true, bms: x.bms.map((b) => ({ ...b, orcado: null, realizado: null, pendente: null, saldo: null, valorAtualizado: null, valorPago: null, aCobrar: null, compensaValor: null })) };
   return x;

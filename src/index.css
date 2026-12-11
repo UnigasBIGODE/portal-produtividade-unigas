@@ -736,3 +736,11 @@ button svg.lucide, a svg.lucide { vertical-align: middle; }
   .vg-painel, .vg-fundo { box-shadow: none !important; backdrop-filter: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Impressão da OS completa: só a janela da OS */
+@media print {
+  body:has(.os-impressao) > #root { display: none !important; }
+  body:has(.os-impressao) .fixed { position: static !important; background: none !important; backdrop-filter: none !important; }
+  body:has(.os-impressao) .vg-modal { max-height: none !important; box-shadow: none !important; border: 0 !important; }
+  body:has(.os-impressao) .vg-modal .overflow-y-auto { overflow: visible !important; }
+}

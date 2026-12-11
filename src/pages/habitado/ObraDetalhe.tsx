@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Pencil, Save } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useHab } from '@/context/HabitadoContext';
 import { mensagemErro } from '@/lib/api';
 import { fmtD } from '@/lib/datas';
@@ -218,7 +219,7 @@ export function ObraDetalhe({ id, fechar }: { id: string | null; fechar: () => v
   const { dados, ix, hoje, pode, podeValores } = useHab();
   const acoes = useAcoesHab();
   const toast = useToast();
-  const [aba, setAba] = useState<'dados' | 'etapas' | 'bm' | 'avanco' | 'crono'>('etapas');
+  const [aba, setAba] = useState<'dados' | 'etapas' | 'bm' | 'avanco' | 'crono' | 'aptos'>('etapas');
   const [edit, setEdit] = useState<Partial<Obra> | null>(null);
   const [bmAberto, setBmAberto] = useState<Partial<BM> | null>(null);
   const o = id ? ix?.obra.get(id) : undefined;
@@ -268,6 +269,7 @@ export function ObraDetalhe({ id, fechar }: { id: string | null; fechar: () => v
             { value: 'bm', label: 'BM', count: bms.length },
             { value: 'avanco', label: 'Avanço' },
             { value: 'crono', label: 'Cronograma' },
+            { value: 'aptos', label: 'Apartamentos' },
           ]}
           className="mb-4"
         />
@@ -390,6 +392,18 @@ export function ObraDetalhe({ id, fechar }: { id: string | null; fechar: () => v
             <HistoricoAvanco o={o} />
           </div>
         )}
+        {aba === 'aptos' && (() => {
+          const a = dados.aptos?.find((x) => x.o === o.id);
+          return a ? (
+            <div className="space-y-3 text-[13.5px]">
+              <p><b className="text-success">{a.feitas} feitas</b> · <b className="text-warning">{a.ausencia} com ausência</b> · {a.pendentes} pendentes · {a.unidades} unidades</p>
+              <p className="text-muted">Teste do ramal: {a.ramaisFeitos ? `${a.ramaisFeitos} de ${a.ramais} realizado` : 'pendente'}</p>
+              <Link to={`/habitado/apartamentos?o=${encodeURIComponent(o.id)}`} onClick={fechar}><Button variant="secondary" size="sm">Abrir mapa do prédio</Button></Link>
+            </div>
+          ) : (
+            <p className="text-[13.5px] text-muted">Nenhum apartamento cadastrado. O cadastro é feito em Administração › Cadastro de apartamentos.</p>
+          );
+        })()}
         {aba === 'crono' && (
           <div className="space-y-3">
             {!meses.length && <p className="text-[13px] text-muted">Sem códigos no cronograma.</p>}

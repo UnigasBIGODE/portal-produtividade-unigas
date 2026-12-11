@@ -33,6 +33,9 @@ const PAGINAS_HAB: Record<string, ReturnType<typeof lazy>> = {
   '/habitado/importar': lazy(() => import('./pages/habitado/Importar')),
   '/habitado/vinculos': lazy(() => import('./pages/habitado/Vinculos')),
   '/habitado/pendencias': lazy(() => import('./pages/habitado/Pendencias')),
+  '/habitado/campo': lazy(() => import('./pages/habitado/Campo')),
+  '/habitado/apartamentos': lazy(() => import('./pages/habitado/Apartamentos')),
+  '/habitado/cadastro': lazy(() => import('./pages/habitado/Cadastro')),
 };
 
 function RequireAuth({ children }: { children: ReactNode }) {

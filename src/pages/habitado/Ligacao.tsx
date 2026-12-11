@@ -22,7 +22,8 @@ interface Linha {
 }
 
 function LinhaLigacao({ l }: { l: Linha }) {
-  const { ix, pode } = useHab();
+  const { ix, pode, dados } = useHab();
+  const apto = dados?.aptos?.find((a) => a.o === l.o.id);
   const acoes = useAcoesHab();
   const toast = useToast();
   const lanc = ix?.ligacoes.get(l.o.id)?.find((x) => x.d === l.d);
@@ -50,6 +51,7 @@ function LinhaLigacao({ l }: { l: Linha }) {
       <span className="min-w-0">
         <span className="block truncate text-[13.5px] font-semibold">{nomeObra(l.o)}</span>
         <span className="block text-[12px] text-muted">{l.o.municipio} · enc. {l.o.enc || '—'}{lanc ? ` · lançado por ${lanc.por}` : ''}</span>
+        {apto && <span className="block text-[11.5px] text-info">Adequações: {apto.feitas}/{apto.unidades} feitas · {apto.ausencia} com ausência (registradas por apartamento)</span>}
       </span>
       <span className="text-[13px]"><span className="text-muted lg:hidden">Programado: </span><b>{l.programado}</b></span>
       <Input type="number" min={0} value={real} onChange={(e) => setReal(e.target.value)} placeholder="Realizado" disabled={!pode('ligacao')} aria-label="Realizado" />

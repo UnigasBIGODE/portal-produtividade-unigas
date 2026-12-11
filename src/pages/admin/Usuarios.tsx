@@ -34,6 +34,7 @@ const DESCR_PERFIL: Record<PerfilHab, string> = {
   ADMINISTRATIVO: 'Atualiza as etapas dele (pasta, avisos, CAD, laudo, ART, envio)',
   ENCARREGADO: 'Vê só as obras dele e lança avanço pelo celular (sem valores)',
   LIGACAO: 'Vê a programação de ligações e lança programado/realizado (sem valores)',
+  INSTALADOR: 'Só a OS de campo (adequações por apartamento), sem valores nem outras telas',
 };
 
 export default function Usuarios() {

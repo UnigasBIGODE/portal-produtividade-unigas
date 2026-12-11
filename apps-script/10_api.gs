@@ -46,6 +46,16 @@ var ACOES = {
   habSalvarLigacao: { hab: ['ADMIN', 'SUPERVISOR', 'LIGACAO'], fn: acaoHabSalvarLigacao_ },
   habResolverPendencia: { hab: ['ADMIN', 'SUPERVISOR'], fn: acaoHabResolverPendencia_ },
   habSalvarConfig: { hab: ['ADMIN'], fn: acaoHabSalvarConfig_ },
+  // Adequações por apartamento (perfil e obra conferidos dentro de cada ação)
+  habApartamentos: { hab: 'ver', fn: acaoHabApartamentos_ },
+  habCampo: { hab: 'ver', fn: acaoHabCampo_ },
+  habSalvarCadastro: { hab: ['ADMIN', 'ADMINISTRATIVO', 'SUPERVISOR'], fn: acaoHabSalvarCadastro_ },
+  habRegistrarVisita: { hab: ['ADMIN', 'SUPERVISOR', 'ENCARREGADO', 'INSTALADOR'], fn: acaoHabRegistrarVisita_ },
+  habComplementar: { hab: 'ver', fn: acaoHabComplementar_ },
+  habMidia: { hab: 'ver', fn: acaoHabMidia_ },
+  habSalvarRamal: { hab: ['ADMIN', 'SUPERVISOR', 'ENCARREGADO', 'INSTALADOR', 'ADMINISTRATIVO'], fn: acaoHabSalvarRamal_ },
+  habRamalEnviado: { hab: ['ADMIN', 'ADMINISTRATIVO', 'SUPERVISOR'], fn: acaoHabRamalEnviado_ },
+  habGerarDossie: { hab: ['ADMIN', 'ADMINISTRATIVO', 'SUPERVISOR'], fn: acaoHabGerarDossie_ },
 };
 
 function doPost(e) {

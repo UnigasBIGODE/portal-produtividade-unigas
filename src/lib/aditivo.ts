@@ -24,7 +24,7 @@ export interface Aditivo {
   avisos: string[];
 }
 
-async function linhasDoPdf(buf: ArrayBuffer): Promise<string[]> {
+export async function linhasDoPdf(buf: ArrayBuffer): Promise<string[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const g = globalThis as any;
   const pdfjs: typeof import('pdfjs-dist') = g.__pdfjs ?? (await import('pdfjs-dist'));

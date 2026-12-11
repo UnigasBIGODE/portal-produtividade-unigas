@@ -21,7 +21,7 @@ function gasBackend(): Plugin {
         .sort()
         .map((f) => readFileSync(new URL(f, dir), 'utf8'))
         .join('\n;\n');
-      const nomes = ['SpreadsheetApp', 'Utilities', 'CacheService', 'LockService', 'PropertiesService', 'Session', 'MailApp', 'DriveApp', 'ContentService', 'ScriptApp', 'UrlFetchApp', 'Logger'];
+      const nomes = ['SpreadsheetApp', 'Utilities', 'CacheService', 'LockService', 'PropertiesService', 'Session', 'MailApp', 'DriveApp', 'ContentService', 'ScriptApp', 'UrlFetchApp', 'Logger', 'HtmlService'];
       return `import { globais } from '/src/demo/gasMock.ts';
 const { ${nomes.join(', ')} } = globais;
 ${codigo}

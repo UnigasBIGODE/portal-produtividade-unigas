@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { ADMIN, ADMIN_HAB, AREAS_INFO, CONTA, MENU, MENU_HAB, USUARIOS_NAV, areaDaRota, filtrarPerfil, trilha, type ItemNav } from './navegacao';
 import type { Area, PerfilHab } from '@/lib/types';
 
-export const ROTULO_PERFIL_HAB: Record<PerfilHab, string> = { ADMIN: 'Administrador', COORDENACAO: 'Coordenação', SUPERVISOR: 'Supervisor', ADMINISTRATIVO: 'Administrativo', ENCARREGADO: 'Encarregado', LIGACAO: 'Ligação' };
+export const ROTULO_PERFIL_HAB: Record<PerfilHab, string> = { ADMIN: 'Administrador', COORDENACAO: 'Coordenação', SUPERVISOR: 'Supervisor', ADMINISTRATIVO: 'Administrativo', ENCARREGADO: 'Encarregado', LIGACAO: 'Ligação', INSTALADOR: 'Instalador' };
 
 /** Área em que a pessoa está (rotas comuns, como /conta, mantêm a última). */
 export function useAreaAtual(): Area {

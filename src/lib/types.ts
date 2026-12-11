@@ -3,7 +3,7 @@ export type Contrato = 'INTERIOR' | 'VALE';
 export const CONTRATOS: Contrato[] = ['INTERIOR', 'VALE'];
 
 export type Area = 'PRODUTIVIDADE' | 'HABITADO';
-export type PerfilHab = 'ADMIN' | 'COORDENACAO' | 'SUPERVISOR' | 'ADMINISTRATIVO' | 'ENCARREGADO' | 'LIGACAO';
+export type PerfilHab = 'ADMIN' | 'COORDENACAO' | 'SUPERVISOR' | 'ADMINISTRATIVO' | 'ENCARREGADO' | 'LIGACAO' | 'INSTALADOR';
 
 export interface Usuario {
   id: string;

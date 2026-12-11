@@ -121,7 +121,18 @@ function acaoHabDados_(u) {
   } else if (perfil === 'LIGACAO') {
     d.bms = [];
     d.pendencias = [];
+  } else if (perfil === 'INSTALADOR') {
+    // instalador: só o necessário para a OS de campo
+    d.obras = obras.filter(function (o) { return o.status !== 'ENCERRADA'; });
+    d.dias = [];
+    d.etapas = [];
+    d.bms = [];
+    d.avancos = [];
+    d.ligacoes = [];
+    d.metas = [];
+    d.pendencias = [];
   }
+  d.aptos = typeof resumoAptos_ === 'function' ? resumoAptos_(d.obras) : [];
   if (!podeHab_(u, 'valores')) {
     d.semValores = true;
     d.bms.forEach(function (b) { CAMPOS_VALOR_BM.forEach(function (k) { b[k] = null; }); });

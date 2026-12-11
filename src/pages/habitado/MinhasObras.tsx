@@ -20,7 +20,9 @@ function proximaLigacao(o: Obra, dias: { d: string; c: string }[], hoje: string)
 }
 
 function Lancar({ o, voltar }: { o: Obra; voltar: () => void }) {
-  const { ix, perfil, hoje } = useHab();
+  const { ix, perfil, hoje, dados } = useHab();
+  const apto = dados?.aptos?.find((a) => a.o === o.id);
+  const pctApto = apto && apto.unidades ? Math.round((apto.feitas / apto.unidades) * 100) : null;
   const acoes = useAcoesHab();
   const toast = useToast();
   const grupos = GRUPOS_AVANCO.filter((g) => (perfil === 'LIGACAO' ? g.k === 'LIG' : perfil === 'ENCARREGADO' ? g.k !== 'LIG' : true));
@@ -72,6 +74,12 @@ function Lancar({ o, voltar }: { o: Obra; voltar: () => void }) {
                 ))}
               </div>
               {atual[g.k] && <p className="mt-1 text-[11.5px] text-muted">Último lançamento: {atual[g.k]!.pct}%</p>}
+              {g.k === 'ADQ' && pctApto !== null && (
+                <p className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-info/10 px-3 py-2 text-[13px] text-info">
+                  Apartamentos: {apto!.feitas} de {apto!.unidades} feitos ({pctApto}%)
+                  <button type="button" className="rounded-lg border border-info/40 px-2 py-1 font-semibold" onClick={() => setPct({ ...pct, ADQ: Math.round(pctApto / 5) * 5 })}>Usar {Math.round(pctApto / 5) * 5}%</button>
+                </p>
+              )}
             </div>
           ))}
           <div>
