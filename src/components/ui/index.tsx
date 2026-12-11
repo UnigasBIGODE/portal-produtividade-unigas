@@ -386,7 +386,7 @@ export function Select({ className, children, style, value, defaultValue, onChan
                 tabIndex={-1}
                 aria-label={ariaLabel}
                 onKeyDown={teclado}
-                initial={{ opacity: 0, y: pos.acima ? 8 : -8, scale: 0.96 }}
+                initial={{ opacity: 1, y: pos.acima ? 6 : -6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: pos.acima ? 6 : -6, scale: 0.97, transition: { duration: 0.12 } }}
                 transition={{ type: 'spring', stiffness: 520, damping: 34 }}
@@ -397,7 +397,7 @@ export function Select({ className, children, style, value, defaultValue, onChan
                   ...(pos.acima ? { bottom: window.innerHeight - pos.top } : { top: pos.top }),
                   transformOrigin: pos.acima ? 'bottom center' : 'top center',
                 }}
-                className="sel-painel z-[70] overflow-hidden rounded-2xl border border-line bg-card/95 p-1.5 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35),0_8px_20px_-12px_rgba(15,23,42,0.2)] outline-none backdrop-blur-xl"
+                className="sel-painel z-[70] overflow-hidden rounded-2xl border border-line bg-card p-1.5 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35),0_8px_20px_-12px_rgba(15,23,42,0.2)] outline-none"
               >
                 {comBusca && (
                   <div className="relative mb-1.5 px-0.5 pt-0.5">
