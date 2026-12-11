@@ -5,7 +5,7 @@ Produtividade dos gasistas, notas **EXEC/NEXEC** e **custos** por gasista e cont
 - **Site:** React + TypeScript + Vite + Tailwind, com o mesmo design system do Portal NC (vidro, Manrope, tema claro/escuro, abertura com a logo, modo leve). Gráficos em Recharts e mapa em Leaflet/OpenStreetMap (sem chave de API).
 - **Banco de dados:** uma planilha do Google Sheets, acessada por um Web App do **Google Apps Script** (pasta [`apps-script/`](apps-script)).
 - **Imagens:** fotos e anexos dos gasistas ficam numa pasta do **Google Drive** criada pelo script.
-- **Publicação:** GitHub Pages, automática a cada push na `main` ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+- **Publicação:** Vercel, automática a cada push na `main` (projeto ligado ao repositório).
 
 ## Telas
 
@@ -37,12 +37,11 @@ Como os dados ficam guardados:
 - `Custos` — gasista, contrato, início, fim, salário/encargos, combustível, pedágio, outras despesas e Meta CI. No painel, cada valor é **rateado pelos dias** do período escolhido.
 - `Usuarios`, `Sessoes`, `Municipios`, `Gasistas`, `Anexos`, `Importacoes`, `Config`.
 
-## 2. Site no GitHub Pages
+## 2. Site na Vercel
 
-1. Envie esta pasta para um repositório no GitHub (branch `main`).
-2. **Settings › Secrets and variables › Actions › Variables** → crie `VITE_API_URL` com a URL do passo 1.5.
-3. **Settings › Pages › Build and deployment › Source**: **GitHub Actions**.
-4. A cada push o site é publicado. Para publicar de novo sem mudar código: **Actions › Publicar no GitHub Pages › Run workflow**.
+1. Em vercel.com, **Add New › Project** e importe este repositório (Vite é detectado: build `npm run build`, saída `dist`).
+2. Em **Settings › Environment Variables**, crie `VITE_API_URL` com a URL do passo 1.5.
+3. A cada push na `main` a Vercel publica sozinha. Para publicar de novo sem mudar código: **Deployments › … › Redeploy**.
 
 Para publicar só a **demonstração** (dados fictícios, backend simulado no navegador), crie a variável `VITE_DEMO` = `1` em vez de `VITE_API_URL`.
 
