@@ -247,6 +247,8 @@ export function Select({ className, children, style, value, defaultValue, onChan
   // fica invisível em alguns Chrome/Windows. O nativo sempre aparece.
   const ancora = useRef<HTMLSpanElement>(null);
   const [nativo, setNativo] = useState(false);
+  const [abertoIn, setAbertoIn] = useState(false);
+  const [cimaIn, setCimaIn] = useState(false);
   useLayoutEffect(() => {
     if (ancora.current?.closest('[role="dialog"]')) setNativo(true);
   }, []);
@@ -350,28 +352,60 @@ export function Select({ className, children, style, value, defaultValue, onChan
   if (nativo)
     return (
       <span ref={ancora} className="relative block">
-        {icone && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted [&>svg]:h-4 [&>svg]:w-4">{icone}</span>}
-        <select
+        <button
+          type="button"
           id={id}
-          name={name}
+          aria-haspopup="listbox"
+          aria-expanded={abertoIn}
           aria-label={ariaLabel}
           disabled={disabled}
-          value={atual}
-          onChange={(e) => {
-            if (value === undefined) setInterno(e.target.value);
-            const alvo = { value: e.target.value, name };
-            onChange?.({ target: alvo, currentTarget: alvo });
+          onClick={(e) => {
+            const b = e.currentTarget.getBoundingClientRect();
+            const box = (e.currentTarget.closest('.overflow-y-auto') ?? document.documentElement).getBoundingClientRect();
+            const h = Math.min(256, opcoes.length * 37 + 14);
+            setCimaIn(box.bottom - b.bottom < h + 10 && b.top - box.top > box.bottom - b.bottom);
+            setAbertoIn((x) => !x);
+          }}
+          onBlur={() => setTimeout(() => setAbertoIn(false), 150)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              setAbertoIn(false);
+            }
           }}
           style={style}
-          className={cn(campoBase, 'h-10 w-full cursor-pointer appearance-none pr-9', icone && 'pl-9', ativo && 'border-brand/35 bg-brand/[0.06]', disabled && 'cursor-not-allowed opacity-50', className)}
+          className={cn(campoBase, 'relative flex h-10 w-full select-none items-center gap-2 pr-9 text-left', icone && 'pl-9', abertoIn && 'border-brand/50 ring-4 ring-brand/10', ativo && 'border-brand/35 bg-brand/[0.06]', disabled && 'cursor-not-allowed opacity-50', className)}
         >
-          {opcoes.map((o) => (
-            <option key={o.value} value={o.value} disabled={o.disabled}>
-              {o.texto}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          {icone && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted [&>svg]:h-4 [&>svg]:w-4">{icone}</span>}
+          <span className={cn('min-w-0 flex-1 truncate', vazio && 'text-muted')}>{sel?.label}</span>
+          <ChevronDown className={cn('pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted transition-transform', abertoIn && 'rotate-180')} />
+        </button>
+        {abertoIn && (
+          <div role="listbox" className={cn('absolute left-0 right-0 z-20 max-h-64', cimaIn ? 'bottom-full mb-1.5' : 'top-full mt-1.5', ' overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35),0_8px_20px_-12px_rgba(15,23,42,0.2)]')}>
+            {opcoes.map((o) => {
+              const escolhida = o.value === atual;
+              return (
+                <div
+                  key={o.value}
+                  role="option"
+                  aria-selected={escolhida}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    if (o.disabled) return;
+                    if (value === undefined) setInterno(o.value);
+                    const alvo = { value: o.value, name };
+                    if (o.value !== atual) onChange?.({ target: alvo, currentTarget: alvo });
+                    setAbertoIn(false);
+                  }}
+                  className={cn('flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] transition-colors hover:bg-elevated', escolhida ? 'font-semibold text-brand' : 'text-fg', o.disabled && 'cursor-not-allowed opacity-40')}
+                >
+                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                  {escolhida && <Check className="h-4 w-4" />}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </span>
     );
   return (
