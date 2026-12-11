@@ -68,6 +68,7 @@ export function KpiCard({
   /** Cartão principal em vermelho Unigás (com `vidro`). */
   destaque?: boolean;
 }) {
+  const tam = `${prefixo ?? ''}${numero == null ? '—' : numero.toLocaleString('pt-BR', { minimumFractionDigits: casas ?? 0, maximumFractionDigits: casas ?? 0 })}${sufixo ?? ''}`.length;
   const Comp = onClick ? 'button' : 'div';
   const branco = vidro && destaque;
   const conteudo = (
@@ -81,7 +82,7 @@ export function KpiCard({
           <span className={cn('text-[13px] font-medium', branco ? 'text-white/85' : vidro ? 'font-semibold text-[var(--vg-muted)]' : 'text-muted')}>{label}</span>
           {icon && (vidro ? <span className={cn('vg-chip h-9 w-9 transition-transform duration-300 group-hover:scale-110', !branco && TONS[tom].split(' ')[1])}>{icon}</span> : <span className={cn('grid h-9 w-9 place-items-center rounded-xl ring-1 transition-transform duration-300 group-hover:scale-110', TONS[tom])}>{icon}</span>)}
         </div>
-        <div className={cn('tabular mt-3 font-bold leading-none', vidro ? 'text-[clamp(30px,2.6vw,40px)] font-[820] tracking-[-0.052em]' : 'text-[38px] tracking-tight', branco ? 'text-white' : tom === 'danger' && numero ? 'text-danger' : vidro ? 'text-[var(--vg-ink)]' : 'text-fg')}>
+        <div className={cn('tabular mt-3 font-bold leading-none', 'whitespace-nowrap', vidro ? cn('font-[820] tracking-[-0.052em]', tam <= 9 ? 'text-[clamp(30px,2.6vw,40px)]' : tam <= 12 ? 'text-[clamp(24px,2vw,32px)]' : 'text-[clamp(20px,1.6vw,26px)]') : tam <= 10 ? 'text-[38px] tracking-tight' : 'text-[28px] tracking-tight', branco ? 'text-white' : tom === 'danger' && numero ? 'text-danger' : vidro ? 'text-[var(--vg-ink)]' : 'text-fg')}>
           <NumeroAnimado valor={numero} casas={casas} sufixo={sufixo} prefixo={prefixo} />
         </div>
         {serie && serie.filter((x) => x !== null).length > 1 && <Sparkline serie={serie} tom={branco ? 'branco' : tom} atraso={0.4 + indice * 0.07} />}
