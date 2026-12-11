@@ -103,14 +103,15 @@ function usuarioPublico_(u) {
 }
 
 /**
- * Administrador geral: o e-mail SUPER_ADMIN (e o dono da planilha). Vê todas as áreas e é o único que
+ * Administradores gerais: os e-mails de SUPER_ADMINS (e o dono da planilha). Vê todas as áreas e é o único que
  * gerencia usuários. Os demais administradores só administram as áreas marcadas no cadastro.
  */
-var SUPER_ADMIN = 'unigasbigode@gmail.com';
+var SUPER_ADMINS = ['unigasbigode@gmail.com', 'kaique.ramos@portoservico.com.br'];
+var SUPER_ADMIN = SUPER_ADMINS[0];
 function ehSuper_(u) {
   var e = String((u && u.email) || '').trim().toLowerCase();
   if (!e) return false;
-  if (e === SUPER_ADMIN) return true;
+  if (SUPER_ADMINS.indexOf(e) >= 0) return true;
   try { return e === String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (err) { return false; }
 }
 
