@@ -34,6 +34,7 @@ var ESQUEMA = {
   Anexos: ['id', 'gasista', 'arquivo_id', 'nome', 'mime', 'descricao', 'criado_em', 'criado_por'],
   Importacoes: ['id', 'data', 'usuario', 'tipo', 'arquivo', 'linhas', 'novas', 'atualizadas', 'ignoradas', 'de', 'ate'],
   Precos: ['id', 'tipo', 'contrato', 'valor', 'inicio', 'fim', 'atualizado_em', 'atualizado_por', 'cod', 'base'],
+  Frota: ['k', 'tipo', 'placa', 'pessoa', 'dia', 'ate', 'valor', 'valor2', 'valor3', 'importado_em'],
   Placas: ['id', 'placa', 'gasista', 'inicio', 'fim', 'obs', 'atualizado_em', 'atualizado_por'],
 };
 var CONFIG_PADRAO = {

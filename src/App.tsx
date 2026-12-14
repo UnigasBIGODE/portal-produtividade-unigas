@@ -19,6 +19,7 @@ const Importar = lazy(() => import('./pages/admin/Importar'));
 const Custos = lazy(() => import('./pages/admin/Custos'));
 const Precos = lazy(() => import('./pages/admin/Precos'));
 const Placas = lazy(() => import('./pages/admin/Placas'));
+const ImpactoMops = lazy(() => import('./pages/admin/ImpactoMops'));
 const GasistasContratos = lazy(() => import('./pages/admin/GasistasContratos'));
 const Usuarios = lazy(() => import('./pages/admin/Usuarios'));
 const MunicipiosAdmin = lazy(() => import('./pages/admin/MunicipiosAdmin'));
@@ -112,6 +113,7 @@ export default function App() {
             <Route path="custos" element={<Custos />} />
             <Route path="precos" element={<Precos />} />
             <Route path="placas" element={<Placas />} />
+            <Route path="mops" element={<ImpactoMops />} />
             <Route path="gasistas" element={<GasistasContratos />} />
             <Route path="usuarios" element={<Usuarios />} />
             <Route path="municipios" element={<MunicipiosAdmin />} />

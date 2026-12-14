@@ -51,6 +51,7 @@ export const ADMIN: ItemNav[] = [
   { to: '/admin/importar', label: 'Importar dados', icon: Upload, descricao: 'Notas e custos (Excel, CSV ou colar)' },
   { to: '/admin/gasistas', label: 'Gasistas e contratos', icon: UsersRound, descricao: 'Contrato de cada gasista (INTERIOR ou VALE)' },
   { to: '/admin/precos', label: 'Preços Comgás', icon: BadgeDollarSign, descricao: 'Valor pago por tipo de serviço (receita)' },
+  { to: '/admin/mops', label: 'Impacto do MOPS', icon: Gauge, descricao: 'Antes × depois: km, combustível, pedágio, horas extras' },
   { to: '/admin/placas', label: 'Placas e gasistas', icon: Car, descricao: 'Com quem estava cada carro, por período' },
   { to: '/admin/custos', label: 'Custos', icon: Wallet, descricao: 'Salário, combustível, pedágio e metas' },
   { to: '/admin/usuarios', label: 'Usuários', icon: Contact, descricao: 'Acessos, áreas e perfis' },

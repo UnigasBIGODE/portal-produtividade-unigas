@@ -579,3 +579,50 @@ function acaoSalvarPlacas_(u, p) {
   _memo['t:Placas'] = null;
   return acaoPlacas_();
 }
+
+/* ── Frota / MOPS: km (Golfleet), pedágio, combustível e horas extras ─────── */
+var TIPOS_FROTA = { KM: 1, PEDAGIO: 1, COMB: 1, HE: 1 };
+
+/** Linhas compactas: [tipo, placa, pessoa, dia, ate, valor, valor2, valor3]. */
+function acaoFrota_() {
+  return lerTabela_('Frota').linhas.map(function (r) {
+    return [texto_(r.tipo), texto_(r.placa), texto_(r.pessoa), iso_(r.dia), iso_(r.ate), num_(r.valor), num_(r.valor2), num_(r.valor3)];
+  });
+}
+
+/**
+ * { tipo, arquivo, de, ate, linhas: [{placa?, pessoa?, dia, ate?, valor, valor2?, valor3?}] }
+ * Substitui o que já existia desse tipo no período (reimportar o mesmo arquivo não duplica).
+ */
+function acaoImportarFrota_(u, p) {
+  var tipo = texto_(p.tipo).toUpperCase();
+  if (!TIPOS_FROTA[tipo]) throw Erro_('Tipo de arquivo de frota desconhecido.', 'VALIDACAO');
+  var de = iso_(p.de), ate = iso_(p.ate);
+  if (!de || !ate) throw Erro_('Período do arquivo não identificado.', 'VALIDACAO');
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var t = lerTabela_('Frota', true), agora = agoraIso_(), removidas = 0;
+    t.linhas = t.linhas.filter(function (r) {
+      var d = iso_(r.dia);
+      var sai = texto_(r.tipo) === tipo && d >= de && d <= ate;
+      if (sai) removidas++;
+      return !sai;
+    });
+    var novas = 0;
+    (p.linhas || []).forEach(function (l) {
+      var d = iso_(l.dia);
+      if (!d) return;
+      var placa = texto_(l.placa).toUpperCase().replace(/[^A-Z0-9]/g, ''), pessoa = texto_(l.pessoa);
+      t.linhas.push({ k: [tipo, placa || pessoa, d].join('|'), tipo: tipo, placa: placa ? "'" + placa : '', pessoa: pessoa, dia: "'" + d, ate: l.ate ? "'" + iso_(l.ate) : '', valor: num_(l.valor), valor2: num_(l.valor2), valor3: num_(l.valor3), importado_em: agora });
+      novas++;
+    });
+    t.linhas.forEach(function (r) {
+      ['dia', 'ate'].forEach(function (c) { var v = iso_(r[c]); r[c] = v ? "'" + v : ''; });
+      if (r.placa && String(r.placa).charAt(0) !== "'") r.placa = "'" + r.placa;
+    });
+    gravarTabela_(t);
+    _memo['t:Frota'] = null;
+    registrar_(u, 'frota:' + tipo, String(p.arquivo || ''), novas, novas, removidas, 0, de, ate);
+    return { novas: novas, substituidas: removidas };
+  } finally { lock.releaseLock(); }
+}
