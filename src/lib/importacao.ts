@@ -10,8 +10,9 @@ import { ehCidadeDoVale } from './regioes';
 export const ALIASES: Record<string, string[]> = {
   nota: ['nota', 'n nota', 'no nota', 'numero nota', 'numero da nota', 'nota de servico', 'nota servico', 'n da nota', 'ordem'],
   status: ['status usuario', 'status do usuario', 'status usuario nota', 'status', 'situacao', 'status ordem', 'status da ordem'],
-  // "Início desejado" = quando a nota devia ser atendida: define o mês, mesmo que ela seja encerrada depois
-  d: ['inicio desejado', 'data desejada', 'inicio desej', 'fim avaria', 'fim da avaria', 'data fim avaria', 'data de fim avaria', 'data conclusao', 'data de conclusao', 'data execucao', 'data de execucao', 'data encerramento', 'data encermto', 'data encerramto', 'data atendimento', 'data baixa', 'dt conclusao', 'data da nota', 'data', 'data criacao', 'data de criacao', 'dt'],
+  // Mês da nota = data de encerramento; sem encerramento, vale o "Início desejado"
+  des: ['inicio desejado', 'data desejada', 'inicio desej'],
+  d: ['fim avaria', 'fim da avaria', 'data fim avaria', 'data de fim avaria', 'data conclusao', 'data de conclusao', 'data execucao', 'data de execucao', 'data encerramento', 'data encermto', 'data encerramto', 'data atendimento', 'data baixa', 'dt conclusao', 'data da nota', 'data', 'data criacao', 'data de criacao', 'dt'],
   tipo: ['tipo de nota', 'tipo nota', 'tipo de servico', 'tipo servico', 'tipo do servico', 'servico', 'tipo', 'descricao servico', 'descricao do servico', 'atividade', 'txt code codif', 'txt code', 'code codif'],
   cidade: ['cidade', 'municipio', 'localidade', 'local'],
   gas: ['gasista', 'tecnico', 'executor', 'denom executor', 'colaborador', 'nome gasista', 'nome do gasista', 'funcionario'],
@@ -31,7 +32,7 @@ export const ALIASES: Record<string, string[]> = {
   meta: ['meta', 'meta ci', 'ci', 'produtividade esperada', 'meta ci produtividade esperada'],
   valor: ['valor', 'preco', 'valor unitario', 'preco unitario', 'valor comgas', 'valor pago', 'valor por servico', 'preco comgas', 'tarifa', 'valor r'],
 };
-export const ROTULO_CAMPO: Record<string, string> = { nota: 'Nota', status: 'Status', d: 'Data', tipo: 'Tipo de serviço', cidade: 'Cidade', gas: 'Gasista', seg: 'Seguimento', mot: 'Motivo NEXEC', contrato: 'Contrato', ini: 'Início', fim: 'Fim', periodo: 'Período', valor: 'Valor', sal: 'Salário', comb: 'Combustível', ped: 'Pedágio', out: 'Outras', loc: 'Locação de veículo', svc: 'Serviço executado', qtd: 'Quantidade', meta: 'Meta CI' };
+export const ROTULO_CAMPO: Record<string, string> = { nota: 'Nota', status: 'Status', d: 'Data (encerramento)', des: 'Início desejado', tipo: 'Tipo de serviço', cidade: 'Cidade', gas: 'Gasista', seg: 'Seguimento', mot: 'Motivo NEXEC', contrato: 'Contrato', ini: 'Início', fim: 'Fim', periodo: 'Período', valor: 'Valor', sal: 'Salário', comb: 'Combustível', ped: 'Pedágio', out: 'Outras', loc: 'Locação de veículo', svc: 'Serviço executado', qtd: 'Quantidade', meta: 'Meta CI' };
 
 const norm = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const up = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
@@ -211,7 +212,7 @@ export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): A
         continue;
       }
       contar();
-      let d = m.d !== undefined ? lerData(cel(l, 'd')) : null;
+      let d = (m.d !== undefined ? lerData(cel(l, 'd')) : null) ?? (m.des !== undefined ? lerData(cel(l, 'des')) : null);
       if (!d) {
         d = p.data;
         r.semData++;
