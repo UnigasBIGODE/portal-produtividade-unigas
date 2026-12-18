@@ -10,10 +10,11 @@ import { ehCidadeDoVale } from './regioes';
 export const ALIASES: Record<string, string[]> = {
   nota: ['nota', 'n nota', 'no nota', 'numero nota', 'numero da nota', 'nota de servico', 'nota servico', 'n da nota', 'ordem'],
   status: ['status usuario', 'status do usuario', 'status usuario nota', 'status', 'situacao', 'status ordem', 'status da ordem'],
-  d: ['fim avaria', 'fim da avaria', 'data fim avaria', 'data de fim avaria', 'data conclusao', 'data de conclusao', 'data execucao', 'data de execucao', 'data encerramento', 'data atendimento', 'data baixa', 'dt conclusao', 'data da nota', 'data', 'data criacao', 'data de criacao', 'dt'],
-  tipo: ['tipo de nota', 'tipo nota', 'tipo de servico', 'tipo servico', 'tipo do servico', 'servico', 'tipo', 'descricao servico', 'descricao do servico', 'atividade'],
-  cidade: ['cidade', 'municipio', 'localidade'],
-  gas: ['gasista', 'tecnico', 'executor', 'colaborador', 'nome gasista', 'nome do gasista', 'funcionario'],
+  // "Início desejado" = quando a nota devia ser atendida: define o mês, mesmo que ela seja encerrada depois
+  d: ['inicio desejado', 'data desejada', 'inicio desej', 'fim avaria', 'fim da avaria', 'data fim avaria', 'data de fim avaria', 'data conclusao', 'data de conclusao', 'data execucao', 'data de execucao', 'data encerramento', 'data encermto', 'data encerramto', 'data atendimento', 'data baixa', 'dt conclusao', 'data da nota', 'data', 'data criacao', 'data de criacao', 'dt'],
+  tipo: ['tipo de nota', 'tipo nota', 'tipo de servico', 'tipo servico', 'tipo do servico', 'servico', 'tipo', 'descricao servico', 'descricao do servico', 'atividade', 'txt code codif', 'txt code', 'code codif'],
+  cidade: ['cidade', 'municipio', 'localidade', 'local'],
+  gas: ['gasista', 'tecnico', 'executor', 'denom executor', 'colaborador', 'nome gasista', 'nome do gasista', 'funcionario'],
   seg: ['seguimento', 'segmento'],
   mot: ['contexto', 'motivo', 'motivo nexec', 'contexto nexec', 'contexto motivo nexec', 'motivo nao execucao', 'observacao', 'obs', 'justificativa'],
   contrato: ['contrato', 'regional', 'contrato regional'],
