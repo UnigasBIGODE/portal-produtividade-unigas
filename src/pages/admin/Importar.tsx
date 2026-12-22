@@ -40,7 +40,7 @@ export default function Importar() {
   const analises: Analise[] = useMemo(() => [...fontes, ...(colado.trim() ? [{ nome: 'Texto colado', linhas: lerTexto(colado) }] : [])].map((f) => analisarTabela(f.nome, f.linhas, padroes)), [fontes, colado, padroes]);
   const validas = analises.filter((a) => a.tipo && !a.erro && (a.notas.length || a.custos.length || a.precos.length || a.servicos.length));
   const totalServicos = validas.reduce((s, a) => s + a.servicos.length, 0);
-  const totalNotas = validas.reduce((s, a) => s + a.notas.length, 0);
+  const totalNotas = new Set(validas.flatMap((a) => a.notas.map((n, i) => n[0] || `${a.nome}#${i}`))).size;
   const totalCustos = validas.reduce((s, a) => s + a.custos.length, 0);
   const totalPrecos = validas.reduce((s, a) => s + a.precos.length, 0);
 
@@ -65,7 +65,9 @@ export default function Importar() {
       // serviços executados (abas "COM SERVIÇO") viram a 10ª coluna de cada nota: "descrição×qtd|…"
       const porNota = new Map<string, string[]>();
       validas.flatMap((a) => a.servicos).forEach(([n, sv, q]) => porNota.set(n, [...(porNota.get(n) ?? []), `${sv}×${q}`]));
-      const notas = validas.flatMap((a) => a.notas).map((n) => (totalServicos ? ([n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], (porNota.get(n[0]) ?? []).join("|")] as typeof n) : n));
+      // a mesma nota pode vir em mais de uma aba (ex.: GERAL e INTERIOR): fica uma só, a da última aba
+      const unicas = [...new Map(validas.flatMap((a) => a.notas).map((n) => [n[0] || Math.random().toString(), n] as const)).values()];
+      const notas = unicas.map((n) => (totalServicos ? ([n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], (porNota.get(n[0]) ?? []).join("|")] as typeof n) : n));
       const datasContratos = modo === 'substituirPeriodo' ? [...new Set(notas.map((n) => `${n[1]}|${n[8]}`))] : [];
       for (let i = 0; i < notas.length; i += LOTE) {
         setProgresso({ feito: i, total: notas.length, rotulo: 'Enviando notas' });
@@ -197,6 +199,9 @@ export default function Importar() {
                       {a.tipo === 'notas' ? (
                         <>
                           <b className="text-fg">{fmtInt(a.notas.length)}</b> notas · EXEC {fmtInt(a.notas.filter((n) => n[2] === 'EXEC').length)} · NEXEC {fmtInt(a.notas.filter((n) => n[2] === 'NEXEC').length)} · {fmtInt(new Set(a.notas.map((n) => n[5])).size)} gasistas · de <b className="text-fg">{fmtD(a.de)}</b> a <b className="text-fg">{fmtD(a.ate)}</b>
+                          {a.servicos.length > 0 && <> · <b className="text-fg">{fmtInt(a.servicos.length)}</b> serviços executados</>}
+                          {a.emAndamento > 0 && <> · {fmtInt(a.emAndamento)} em andamento (EPRO), ficam de fora</>}
+                          {a.materiais > 0 && <> · {fmtInt(a.materiais)} linhas de material</>}
                         </>
                       ) : a.tipo === 'servicos' ? (
                         <>

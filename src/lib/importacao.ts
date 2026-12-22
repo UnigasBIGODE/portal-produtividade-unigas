@@ -12,8 +12,8 @@ export const ALIASES: Record<string, string[]> = {
   status: ['status usuario', 'status do usuario', 'status usuario nota', 'status', 'situacao', 'status ordem', 'status da ordem'],
   // Mês da nota = data de encerramento; sem encerramento, vale o "Início desejado"
   des: ['inicio desejado', 'data desejada', 'inicio desej'],
-  d: ['fim avaria', 'fim da avaria', 'data fim avaria', 'data de fim avaria', 'data conclusao', 'data de conclusao', 'data execucao', 'data de execucao', 'data encerramento', 'data encermto', 'data encerramto', 'data atendimento', 'data baixa', 'dt conclusao', 'data da nota', 'data', 'data criacao', 'data de criacao', 'dt'],
-  tipo: ['tipo de nota', 'tipo nota', 'tipo de servico', 'tipo servico', 'tipo do servico', 'servico', 'tipo', 'descricao servico', 'descricao do servico', 'atividade', 'txt code codif', 'txt code', 'code codif'],
+  d: ['data encermto', 'data encerramento', 'data encerramto', 'fim avaria', 'fim da avaria', 'data fim avaria', 'data de fim avaria', 'data conclusao', 'data de conclusao', 'data execucao', 'data de execucao', 'data atendimento', 'data baixa', 'dt conclusao', 'data da nota', 'data', 'data criacao', 'data de criacao', 'dt'],
+  tipo: ['txt code codif', 'tipo de nota', 'tipo nota', 'tipo de servico', 'tipo servico', 'tipo do servico', 'servico', 'tipo', 'descricao servico', 'descricao do servico', 'atividade', 'txt code', 'code codif'],
   cidade: ['cidade', 'municipio', 'localidade', 'local'],
   gas: ['gasista', 'tecnico', 'executor', 'denom executor', 'colaborador', 'nome gasista', 'nome do gasista', 'funcionario'],
   seg: ['seguimento', 'segmento'],
@@ -37,6 +37,11 @@ export const ROTULO_CAMPO: Record<string, string> = { nota: 'Nota', status: 'Sta
 const norm = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const up = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 const txt = (s: unknown) => (s instanceof Date ? s.toISOString().slice(0, 10) : String(s ?? '').trim());
+
+/** "EXEC MEXE PCLI", "NEXE MNEX REGM PCLI", "EPRO MENT PCLI"… */
+const CODIGO_STATUS = /^(EXEC|NEXEC|[A-Z]{4})(\s+[A-Z]{4})*$/;
+/** Serviço tem "(D)"/"(I)" na frente ou começa com um verbo; o resto (TUBO, PISCANO, REGULADOR…) é material. */
+const ehServico = (t: string) => /^\(/.test(t) || /^(AVISO|INSTALAR|INST\b|LIGAR|DESLIGAR|TROCAR|EXECUTAR|VERIFICAR|CONVERTER|COLOCAR|RETIRAR|ABRIR|FECHAR|PLUGAR|SUBSTITUIR|BLOQUEAR|DESBLOQUEAR|RELIGAR|VISTORIA)\b/i.test(t);
 
 export function mapearCabecalho(hdr: unknown[]) {
   const H = hdr.map(norm), map: Record<string, number> = {}, usados = new Set<number>();
@@ -118,6 +123,10 @@ export interface Analise {
   notas: LinhaNota[];
   custos: LinhaCusto[];
   ignoradas: number;
+  /** Notas ainda em andamento (EPRO…) — ficam fora até serem encerradas. */
+  emAndamento: number;
+  /** Linhas de material embaixo da nota (não são serviço). */
+  materiais: number;
   semData: number;
   semContrato: number;
   semVigencia: number;
@@ -139,7 +148,7 @@ export interface Padroes {
 
 /** Analisa uma tabela (linhas × colunas) e devolve as linhas normalizadas. */
 export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): Analise {
-  const r: Analise = { nome, tipo: null, mapa: {}, cabecalho: [], linhaCabecalho: -1, notas: [], custos: [], precos: [], servicos: [], ignoradas: 0, semData: 0, semContrato: 0, semVigencia: 0, porCadastro: 0, porCidade: 0, de: '', ate: '' };
+  const r: Analise = { nome, tipo: null, mapa: {}, cabecalho: [], linhaCabecalho: -1, notas: [], custos: [], precos: [], servicos: [], ignoradas: 0, emAndamento: 0, materiais: 0, semData: 0, semContrato: 0, semVigencia: 0, porCadastro: 0, porCidade: 0, de: '', ate: '' };
   linhas = linhas.filter((l) => l.some((c) => String(c ?? '').trim() !== ''));
   let melhor = 0;
   for (let i = 0; i < Math.min(15, linhas.length); i++) {
@@ -205,11 +214,30 @@ export function analisarTabela(nome: string, linhas: unknown[][], p: Padroes): A
       continue;
     }
     if (r.tipo === 'notas') {
-      const st = norm(cel(l, 'status'));
-      const s = /\bnexec\b|n exec|nao exec/.test(st) || st.startsWith('nexec') ? 'NEXEC' : st.includes('exec') ? 'EXEC' : null;
-      if (!s) {
-        r.ignoradas++;
-        continue;
+      const bruto = String(cel(l, 'status') ?? '').trim();
+      const st = norm(bruto);
+      let s: 'EXEC' | 'NEXEC' | null;
+      if (CODIGO_STATUS.test(bruto.toUpperCase())) {
+        // SAP Comgás: 1º código = status da nota (EXEC executada, NEXE não executada, EPRO em andamento…)
+        const t = bruto.toUpperCase().split(/\s+/)[0];
+        s = t === 'EXEC' ? 'EXEC' : t === 'NEXE' || t === 'NEXEC' ? 'NEXEC' : null;
+        if (!s) {
+          r.emAndamento++;
+          continue;
+        }
+      } else {
+        s = /\bnexec\b|n exec|nao exec/.test(st) || st.startsWith('nexec') ? 'NEXEC' : st.includes('exec') ? 'EXEC' : null;
+        // linha de serviço/material embaixo da nota (planilha com tudo numa aba só)
+        const nota = txt(cel(l, 'nota'));
+        if (nota && bruto && !txt(cel(l, 'gas')) && (!s || /^\(/.test(bruto))) {
+          if (ehServico(bruto)) r.servicos.push([nota, bruto.replace(/\s+/g, ' '), 1]);
+          else r.materiais++;
+          continue;
+        }
+        if (!s) {
+          r.ignoradas++;
+          continue;
+        }
       }
       contar();
       let d = (m.d !== undefined ? lerData(cel(l, 'd')) : null) ?? (m.des !== undefined ? lerData(cel(l, 'des')) : null);
