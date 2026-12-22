@@ -115,7 +115,7 @@ export default function VisaoGeral() {
             {saudacao()}, <span className="text-brand">{primeiroNome(usuario?.nome ?? '')}</span>
           </h1>
           <p className="mt-2 text-[13px] font-medium text-[var(--vg-muted)]">
-            {ult ? <>Última importação em {fmtDataHora(ult.data)} · {ult.arquivo}</> : 'Nenhuma importação registrada ainda'}
+            {ult ? <>Última importação em {fmtDataHora(ult.data)}</> : 'Nenhuma importação registrada ainda'}
             {usuario && usuario.contratos.length === 1 && <> · Contrato: {usuario.contratos[0]}</>}
           </p>
         </div>
