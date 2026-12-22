@@ -60,6 +60,13 @@ var ACOES = {
   habSalvarRamal: { hab: ['ADMIN', 'SUPERVISOR', 'ENCARREGADO', 'INSTALADOR', 'ADMINISTRATIVO'], fn: acaoHabSalvarRamal_ },
   habRamalEnviado: { hab: ['ADMIN', 'ADMINISTRATIVO', 'SUPERVISOR'], fn: acaoHabRamalEnviado_ },
   habGerarDossie: { hab: ['ADMIN', 'ADMINISTRATIVO', 'SUPERVISOR'], fn: acaoHabGerarDossie_ },
+  // Comércio (perfil checado em podeCom_). Chamadas indiretas: se faltar colar o 32_comercio.gs, só o Comércio para.
+  comDados: { com: 'ver', fn: function (u, p) { return acaoComDados_(u, p); } },
+  comImportar: { com: ['ADMIN'], fn: function (u, p) { return acaoComImportar_(u, p); } },
+  comSalvarObra: { com: ['ADMIN', 'SUPERVISOR', 'ADMINISTRATIVO'], fn: function (u, p) { return acaoComSalvarObra_(u, p); } },
+  comSalvarEtapa: { com: ['ADMIN', 'SUPERVISOR', 'ADMINISTRATIVO'], fn: function (u, p) { return acaoComSalvarEtapa_(u, p); } },
+  comSalvarCodigos: { com: ['ADMIN'], fn: function (u, p) { return acaoComSalvarCodigos_(u, p); } },
+  comResolverPendencia: { com: ['ADMIN', 'SUPERVISOR'], fn: function (u, p) { return acaoComResolverPendencia_(u, p); } },
 };
 
 function doPost(e) {
@@ -81,6 +88,7 @@ function doPost(e) {
       if (acao.admin && usuario.perfil !== 'ADMIN' && !ehSuper_(usuario)) return json_({ ok: false, error: 'Apenas administradores podem fazer isso.', code: 'SEM_PERMISSAO' });
       if (acao.area && areasDe_(usuario).indexOf(acao.area) < 0) return json_({ ok: false, error: 'Seu acesso não inclui esta área do portal.', code: 'SEM_PERMISSAO' });
       if (acao.hab && !podeHab_(usuario, acao.hab)) return json_({ ok: false, error: 'Seu perfil no Habitado não permite fazer isso.', code: 'SEM_PERMISSAO' });
+      if (acao.com && !podeCom_(usuario, acao.com)) return json_({ ok: false, error: 'Seu perfil no Comércio não permite fazer isso.', code: 'SEM_PERMISSAO' });
     }
     var data = acao.fn(usuario, req.payload || {}, req.token);
     return json_({ ok: true, data: data });
@@ -112,6 +120,7 @@ function usuarioPublico_(u) {
     foto: u.foto || undefined,
     areas: areasDe_(u),
     perfilHab: perfilHabDe_(u),
+    perfilCom: perfilComDe_(u),
     encarregado: String(u.encarregado || '').trim().toUpperCase() || undefined,
   };
 }
@@ -150,6 +159,28 @@ function podeHab_(u, regra) {
   if (!p) return false;
   if (regra === 'ver') return true;
   if (regra === 'valores') return ['ADMIN', 'COORDENACAO', 'SUPERVISOR'].indexOf(p) >= 0;
+  return regra.indexOf(p) >= 0;
+}
+
+/**
+ * Perfil no Comércio: o mesmo cadastrado para o Habitado, com a área liberada à parte.
+ * Sem perfil escolhido, só o admin geral entra. O Instalador ainda não tem telas no Comércio.
+ */
+function perfilComDe_(u) {
+  if (areasDe_(u).indexOf('COMERCIO') < 0) return null;
+  var p = String(u.perfil_hab || '').toUpperCase();
+  if (PERFIS_HAB.indexOf(p) >= 0) return p === 'INSTALADOR' ? null : p;
+  return ehSuper_(u) ? 'ADMIN' : null;
+}
+
+/** regra: 'ver', 'valores', 'telefone', 'documentos' (CPF/CNPJ) ou lista de perfis. */
+function podeCom_(u, regra) {
+  var p = perfilComDe_(u);
+  if (!p) return false;
+  if (regra === 'ver') return true;
+  if (regra === 'valores') return ['ADMIN', 'COORDENACAO', 'SUPERVISOR'].indexOf(p) >= 0;
+  if (regra === 'telefone') return ['ADMIN', 'COORDENACAO', 'ADMINISTRATIVO', 'SUPERVISOR'].indexOf(p) >= 0;
+  if (regra === 'documentos') return ['ADMIN', 'COORDENACAO', 'ADMINISTRATIVO'].indexOf(p) >= 0;
   return regra.indexOf(p) >= 0;
 }
 
@@ -280,6 +311,10 @@ function acaoSalvarUsuario_(admin, p) {
   u.email = email;
   u.perfil = p.perfil === 'ADMIN' ? 'ADMIN' : 'USUARIO';
   u.contratos = (p.contratos || []).map(contratoValido_).filter(Boolean).join(',');
+  if (p.areas && p.areas.indexOf('COMERCIO') >= 0 && !ehSuper_({ email: email })) {
+    if (PERFIS_HAB.indexOf(p.perfilHab) < 0) throw Erro_('Escolha o perfil da pessoa no Comércio.', 'VALIDACAO');
+    if (p.perfilHab === 'INSTALADOR') throw Erro_('O perfil Instalador ainda não tem telas no Comércio.', 'VALIDACAO');
+  }
   if (p.areas) u.areas = p.areas.filter(function (x) { return AREAS.indexOf(x) >= 0; }).join(',');
   if (p.perfilHab !== undefined) u.perfil_hab = PERFIS_HAB.indexOf(p.perfilHab) >= 0 ? p.perfilHab : '';
   if (p.encarregado !== undefined) u.encarregado = String(p.encarregado || '').trim().toUpperCase().slice(0, 4);

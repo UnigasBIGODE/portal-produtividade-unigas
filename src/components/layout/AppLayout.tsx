@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, ChevronRight, ChevronsLeft, LifeBuoy, LogOut, Menu, RefreshCw, Search, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useHab } from '@/context/HabitadoContext';
+import { useCom } from '@/context/ComercioContext';
 import { useInstalarApp } from '@/lib/pwa';
 import { useToast } from '@/components/Toast';
 import { useTheme } from '@/context/ThemeContext';
@@ -14,7 +15,7 @@ import { Logo } from '../Logo';
 import { Avatar } from '../Avatar';
 import { Badge, Button, Dialog } from '../ui';
 import { cn } from '@/lib/utils';
-import { ADMIN, ADMIN_HAB, AREAS_INFO, CONTA, MENU, MENU_HAB, USUARIOS_NAV, areaDaRota, filtrarPerfil, trilha, type ItemNav } from './navegacao';
+import { ADMIN, ADMIN_COM, ADMIN_HAB, AREAS_INFO, CONTA, MENU, MENU_COM, MENU_HAB, USUARIOS_NAV, areaDaRota, filtrarPerfil, inicioDaArea, trilha, type ItemNav } from './navegacao';
 import type { Area, PerfilHab } from '@/lib/types';
 
 export const ROTULO_PERFIL_HAB: Record<PerfilHab, string> = { ADMIN: 'Administrador', COORDENACAO: 'Coordenação', SUPERVISOR: 'Supervisor', ADMINISTRATIVO: 'Administrativo', ENCARREGADO: 'Encarregado', LIGACAO: 'Ligação', INSTALADOR: 'Instalador' };
@@ -181,7 +182,7 @@ function SeletorArea({ area, areas, recolhido }: { area: Area; areas: Area[]; re
   const ir = (a: Area) => {
     if (a === area) return;
     try { localStorage.setItem('unigasprod_area', a); } catch { /* ignora */ }
-    navigate(a === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab)[0]?.to ?? '/habitado' : '/');
+    navigate(inicioDaArea(a, perfilHab));
   };
   return (
     <div role="group" aria-label="Área do portal" className={cn('vg-segmento mb-5 flex rounded-2xl p-1', recolhido ? 'flex-col gap-1' : 'gap-1')}>
@@ -212,10 +213,11 @@ function SeletorArea({ area, areas, recolhido }: { area: Area; areas: Area[]; re
 function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boolean; fechar: () => void; recolhido: boolean; alternarRecolhido: () => void }) {
   const { usuario, isAdmin, isSuper, logout, config, areas } = useAuth();
   const { perfil: perfilHab, sigla } = useHab();
+  const { perfil: perfilCom } = useCom();
   const navigate = useNavigate();
   const area = useAreaAtual();
-  const menuPrincipal = area === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab) : MENU;
-  const menuAdmin = area === 'HABITADO' ? [...filtrarPerfil(ADMIN_HAB, perfilHab), ...(isSuper ? [USUARIOS_NAV] : [])] : isAdmin ? ADMIN.filter((m) => m !== USUARIOS_NAV || isSuper) : isSuper ? [USUARIOS_NAV] : [];
+  const menuPrincipal = area === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab) : area === 'COMERCIO' ? filtrarPerfil(MENU_COM, perfilCom) : MENU;
+  const menuAdmin = area === 'HABITADO' ? [...filtrarPerfil(ADMIN_HAB, perfilHab), ...(isSuper ? [USUARIOS_NAV] : [])] : area === 'COMERCIO' ? [...filtrarPerfil(ADMIN_COM, perfilCom), ...(isSuper ? [USUARIOS_NAV] : [])] : isAdmin ? ADMIN.filter((m) => m !== USUARIOS_NAV || isSuper) : isSuper ? [USUARIOS_NAV] : [];
   const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -234,7 +236,7 @@ function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boo
   };
   if (!usuario) return null;
   const r = desktop && recolhido;
-  const areasTxt = area === 'HABITADO' ? `${perfilHab ? ROTULO_PERFIL_HAB[perfilHab] : ''}${sigla ? ` · ${sigla}` : ''}` : usuario.contratos.join(' · ');
+  const areasTxt = area === 'HABITADO' ? `${perfilHab ? ROTULO_PERFIL_HAB[perfilHab] : ''}${sigla ? ` · ${sigla}` : ''}` : area === 'COMERCIO' ? (perfilCom ? ROTULO_PERFIL_HAB[perfilCom] : '') : usuario.contratos.join(' · ');
 
   return (
     <HoverMenu.Provider value={{ hover: hoverMenu, setHover: definirHover }}>
@@ -298,7 +300,7 @@ function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boo
           {!r && (
             <div className="min-w-0">
               <p className="truncate text-[14px] font-semibold">{usuario.nome}</p>
-              {isSuper || (area === 'PRODUTIVIDADE' ? isAdmin : perfilHab === 'ADMIN') ? (
+              {isSuper || (area === 'PRODUTIVIDADE' ? isAdmin : (area === 'COMERCIO' ? perfilCom : perfilHab) === 'ADMIN') ? (
                 <Badge tom="brand" className="mt-0.5 px-2 py-0 text-[11px]">
                   <ShieldCheck className="h-3 w-3" /> {isSuper ? 'Admin geral' : 'Admin'}
                 </Badge>
@@ -433,7 +435,7 @@ function MenuAreas({ area }: { area: Area }) {
   const ir = (a: Area) => {
     if (a === area) return;
     try { localStorage.setItem('unigasprod_area', a); } catch { /* ignora */ }
-    navigate(a === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab)[0]?.to ?? '/habitado' : '/');
+    navigate(inicioDaArea(a, perfilHab));
   };
   return (
     <>
@@ -513,7 +515,7 @@ function Topbar({ abrirMenu, abrirBusca }: { abrirMenu: () => void; abrirBusca: 
             aria-label="Busca rápida"
           >
             <span className="vg-orbe hidden sm:block" aria-hidden />
-            <span key={loc.pathname} className="vg-digitar hidden flex-1 text-left font-medium sm:block">{area === 'HABITADO' ? 'Buscar página…' : 'Buscar gasista, cidade, página…'}</span>
+            <span key={loc.pathname} className="vg-digitar hidden flex-1 text-left font-medium sm:block">{area !== 'PRODUTIVIDADE' ? 'Buscar página…' : 'Buscar gasista, cidade, página…'}</span>
             <Search className="h-4 w-4 transition-transform group-hover:scale-110 sm:hidden" />
             <kbd className="hidden rounded-md border border-line bg-card/70 px-1.5 py-0.5 font-sans text-[11px] sm:block">{mac ? '⌘' : 'Ctrl'} K</kbd>
           </button>

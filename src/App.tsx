@@ -3,8 +3,9 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { FiltrosProvider } from './context/FiltrosContext';
 import { HabitadoProvider, useHab } from './context/HabitadoContext';
+import { ComercioProvider, useCom } from './context/ComercioContext';
 import { AppLayout } from './components/layout/AppLayout';
-import { ADMIN_HAB, MENU_HAB, filtrarPerfil, inicioHabitado } from './components/layout/navegacao';
+import { ADMIN_COM, ADMIN_HAB, MENU_COM, MENU_HAB, filtrarPerfil, inicioDaArea, inicioHabitado } from './components/layout/navegacao';
 import type { Area } from './lib/types';
 import { AberturaPortal, TelaCarregamento } from './components/CarregandoLogo';
 import Login from './pages/Login';
@@ -40,6 +41,14 @@ const PAGINAS_HAB: Record<string, ReturnType<typeof lazy>> = {
   '/habitado/cadastro': lazy(() => import('./pages/habitado/Cadastro')),
 };
 
+const PAGINAS_COM: Record<string, ReturnType<typeof lazy>> = {
+  '/comercio': lazy(() => import('./pages/comercio/Obras')),
+  '/comercio/etapas': lazy(() => import('./pages/comercio/Etapas')),
+  '/comercio/importar': lazy(() => import('./pages/comercio/Importar')),
+  '/comercio/codigos': lazy(() => import('./pages/comercio/Codigos')),
+  '/comercio/pendencias': lazy(() => import('./pages/comercio/Pendencias')),
+};
+
 function RequireAuth({ children }: { children: ReactNode }) {
   const { usuario, carregando } = useAuth();
   const loc = useLocation();
@@ -47,24 +56,26 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (!usuario) return <Navigate to="/login" replace state={{ de: loc.pathname + loc.search }} />;
   return (
     <FiltrosProvider>
-      <HabitadoProvider>{children}</HabitadoProvider>
+      <HabitadoProvider>
+        <ComercioProvider>{children}</ComercioProvider>
+      </HabitadoProvider>
     </FiltrosProvider>
   );
 }
 
 /** Só deixa entrar quem tem a área; senão leva para a área da pessoa. */
 function RequireArea({ area }: { area: Area }) {
-  const { temArea } = useAuth();
+  const { temArea, areas } = useAuth();
   const { perfil: perfilHab } = useHab();
   if (temArea(area)) return <Outlet />;
-  return <Navigate to={temArea('PRODUTIVIDADE') ? '/' : inicioHabitado(perfilHab)} replace />;
+  return <Navigate to={areas.length ? inicioDaArea(areas[0], perfilHab) : '/conta'} replace />;
 }
 
 /** Tela inicial: Visão geral para quem tem Produtividade; senão a primeira tela do Habitado. */
 function Inicio() {
-  const { temArea } = useAuth();
+  const { temArea, areas } = useAuth();
   const { perfil: perfilHab } = useHab();
-  return temArea('PRODUTIVIDADE') ? <VisaoGeral /> : <Navigate to={inicioHabitado(perfilHab)} replace />;
+  return temArea('PRODUTIVIDADE') ? <VisaoGeral /> : <Navigate to={areas.length ? inicioDaArea(areas[0], perfilHab) : '/conta'} replace />;
 }
 
 /** Tela do Habitado liberada só para os perfis do item de menu. */
@@ -72,6 +83,13 @@ function RotaHab({ to, children }: { to: string; children: ReactNode }) {
   const { perfil: perfilHab } = useHab();
   const ok = filtrarPerfil([...MENU_HAB, ...ADMIN_HAB], perfilHab).some((m) => m.to === to);
   return ok ? <>{children}</> : <Navigate to={inicioHabitado(perfilHab)} replace />;
+}
+
+/** Tela do Comércio liberada só para os perfis do item de menu. */
+function RotaCom({ to, children }: { to: string; children: ReactNode }) {
+  const { perfil } = useCom();
+  const ok = filtrarPerfil([...MENU_COM, ...ADMIN_COM], perfil).some((m) => m.to === to);
+  return ok ? <>{children}</> : <Navigate to={to === '/comercio' ? '/conta' : '/comercio'} replace />;
 }
 
 function RequireAdmin() {
@@ -104,6 +122,12 @@ export default function App() {
             {[...MENU_HAB, ...ADMIN_HAB].map((m) => {
               const Pagina = PAGINAS_HAB[m.to];
               return <Route key={m.to} {...(m.to === '/habitado' ? { index: true } : { path: m.to.slice('/habitado/'.length) })} element={<RotaHab to={m.to}><Pagina /></RotaHab>} />;
+            })}
+          </Route>
+          <Route path="comercio" element={<RequireArea area="COMERCIO" />}>
+            {[...MENU_COM, ...ADMIN_COM].map((m) => {
+              const Pagina = PAGINAS_COM[m.to];
+              return <Route key={m.to} {...(m.to === '/comercio' ? { index: true } : { path: m.to.slice('/comercio/'.length) })} element={<RotaCom to={m.to}><Pagina /></RotaCom>} />;
             })}
           </Route>
           <Route path="conta" element={<Conta />} />

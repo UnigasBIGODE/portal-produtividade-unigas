@@ -17,6 +17,7 @@ interface AuthCtx {
   areas: Area[];
   temArea: (a: Area) => boolean;
   perfilHab: PerfilHab | null;
+  perfilCom: PerfilHab | null;
   login: (email: string, senha: string) => Promise<void>;
   logout: () => Promise<void>;
   atualizarSessao: () => Promise<void>;
@@ -105,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       areas: areasDo(sessao?.usuario),
       temArea: (a: Area) => areasDo(sessao?.usuario).includes(a),
       perfilHab: sessao?.usuario.perfilHab ?? null,
+      perfilCom: sessao?.usuario.perfilCom ?? null,
       login,
       logout,
       atualizarSessao,
@@ -118,8 +120,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function areasDo(u: Usuario | null | undefined): Area[] {
   if (!u) return [];
-  if (u.super) return ['PRODUTIVIDADE', 'HABITADO'];
-  if (u.areas?.length) return u.areas;
+  // Comércio só aparece quando o servidor já devolve o perfil da área (Apps Script atualizado)
+  if (u.super) return u.perfilCom ? ['PRODUTIVIDADE', 'HABITADO', 'COMERCIO'] : ['PRODUTIVIDADE', 'HABITADO'];
+  if (u.areas?.length) return u.areas.filter((a) => a !== 'COMERCIO' || !!u.perfilCom);
   return ['PRODUTIVIDADE'];
 }
 

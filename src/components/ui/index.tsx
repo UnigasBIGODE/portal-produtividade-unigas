@@ -20,7 +20,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, PresenceContext } from 'framer-motion';
 import { AlertTriangle, Check, ChevronDown, Loader2, RotateCw, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -641,7 +641,10 @@ export function Dialog({
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <div className="overflow-y-auto px-6 py-5">{children}</div>
+            {/* o conteúdo não participa da animação de saída: o marcador das abas (layoutId) prendia a janela invisível sobre a tela */}
+            <PresenceContext.Provider value={null}>
+              <div className="overflow-y-auto px-6 py-5">{children}</div>
+            </PresenceContext.Provider>
             {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-elevated/40 px-6 py-4">{footer}</div>}
           </motion.div>
         </motion.div>

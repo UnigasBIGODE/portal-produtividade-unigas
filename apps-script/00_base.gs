@@ -20,7 +20,7 @@
 var TZ = 'America/Sao_Paulo';
 var CONTRATOS = ['INTERIOR', 'VALE'];
 /** Áreas do portal. Cada usuário vê só as áreas dele (admin geral vê todas). */
-var AREAS = ['PRODUTIVIDADE', 'HABITADO'];
+var AREAS = ['PRODUTIVIDADE', 'HABITADO', 'COMERCIO'];
 /** Perfis dentro da área Habitado. */
 var PERFIS_HAB = ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'ADMINISTRATIVO', 'ENCARREGADO', 'LIGACAO', 'INSTALADOR'];
 var COLS_NOTA = ['nota', 'data', 'status', 'tipo', 'cidade', 'gasista', 'seguimento', 'motivo', 'contrato', 'importado_em', 'lote', 'servicos'];

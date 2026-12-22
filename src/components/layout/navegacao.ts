@@ -1,4 +1,4 @@
-import { Car,
+import { ArrowLeftRight, Car, Store,
   BadgeDollarSign, Bell, Building, ClipboardPen, DoorOpen, Building2, ClipboardList, Columns3, Contact, Flame, Gauge, HardHat, LayoutDashboard, Link2, ListChecks, MapPin, MapPinned, PlugZap, Receipt, SlidersHorizontal, Upload, UserCog, Users, UsersRound, Wallet,
 } from 'lucide-react';
 import type { Area, PerfilHab } from '@/lib/types';
@@ -16,6 +16,7 @@ export interface ItemNav {
 export const AREAS_INFO: Record<Area, { rotulo: string; curto: string; inicio: string; icon: typeof Users; descricao: string }> = {
   PRODUTIVIDADE: { rotulo: 'AT', curto: 'AT', inicio: '/', icon: Gauge, descricao: 'Gasistas, notas EXEC/NEXEC, custos e receita' },
   HABITADO: { rotulo: 'Habitado (Prédios)', curto: 'Habitado', inicio: '/habitado', icon: Building2, descricao: 'Obras, etapas, medição (BM) e ligações' },
+  COMERCIO: { rotulo: 'Comércio', curto: 'Comércio', inicio: '/comercio', icon: Store, descricao: 'Processos da Comgás, etapas e Carteira' },
 };
 
 export const MENU: ItemNav[] = [
@@ -47,6 +48,17 @@ export const ADMIN_HAB: ItemNav[] = [
   { to: '/habitado/pendencias', label: 'A confirmar', icon: ClipboardList, descricao: 'Códigos e dados não interpretados', perfis: ['ADMIN', 'SUPERVISOR'] },
 ];
 
+const VE_COM: PerfilHab[] = ['ADMIN', 'COORDENACAO', 'SUPERVISOR', 'ADMINISTRATIVO', 'ENCARREGADO', 'LIGACAO'];
+export const MENU_COM: ItemNav[] = [
+  { to: '/comercio', label: 'Obras', icon: Store, end: true, descricao: 'Comércios e escolas do Interior por Processo ID', perfis: VE_COM },
+  { to: '/comercio/etapas', label: 'Etapas', icon: ListChecks, descricao: 'Do contrato à medição paga', perfis: VE_COM },
+];
+export const ADMIN_COM: ItemNav[] = [
+  { to: '/comercio/importar', label: 'Importar Carteira', icon: Upload, descricao: 'Planilha Carteira Porto – Unigás', perfis: ['ADMIN'] },
+  { to: '/comercio/codigos', label: 'Códigos da Comgás', icon: ArrowLeftRight, descricao: 'Tradução da situação para a etapa do portal', perfis: ['ADMIN'] },
+  { to: '/comercio/pendencias', label: 'A confirmar', icon: ClipboardList, descricao: 'O que a importação não conseguiu interpretar', perfis: ['ADMIN', 'SUPERVISOR'] },
+];
+
 export const ADMIN: ItemNav[] = [
   { to: '/admin/importar', label: 'Importar dados', icon: Upload, descricao: 'Notas e custos (Excel, CSV ou colar)' },
   { to: '/admin/gasistas', label: 'Gasistas e contratos', icon: UsersRound, descricao: 'Contrato de cada gasista (INTERIOR ou VALE)' },
@@ -64,7 +76,7 @@ export const USUARIOS_NAV = ADMIN.find((m) => m.to === '/admin/usuarios')!;
 export const CONTA: ItemNav = { to: '/conta', label: 'Configurações da conta', icon: UserCog };
 
 export function areaDaRota(pathname: string): Area {
-  return pathname.startsWith('/habitado') ? 'HABITADO' : 'PRODUTIVIDADE';
+  return pathname.startsWith('/habitado') ? 'HABITADO' : pathname.startsWith('/comercio') ? 'COMERCIO' : 'PRODUTIVIDADE';
 }
 
 export function filtrarPerfil(itens: ItemNav[], perfil: PerfilHab | null) {
@@ -76,11 +88,16 @@ export function inicioHabitado(perfil: PerfilHab | null) {
   return filtrarPerfil(MENU_HAB, perfil)[0]?.to ?? '/habitado';
 }
 
+/** Página inicial de cada área para o perfil da pessoa. */
+export function inicioDaArea(a: Area, perfilHab: PerfilHab | null) {
+  return a === 'HABITADO' ? inicioHabitado(perfilHab) : AREAS_INFO[a].inicio;
+}
+
 /** Trilha de navegação (breadcrumb) a partir da rota. */
 export function trilha(pathname: string): { label: string; to?: string }[] {
   if (pathname === '/') return [{ label: 'Visão geral' }];
-  const item = [...MENU, ...ADMIN, ...MENU_HAB, ...ADMIN_HAB, CONTA].find((m) => m.to === pathname);
-  if (pathname.startsWith('/habitado')) return [{ label: item?.label ?? '' }];
+  const item = [...MENU, ...ADMIN, ...MENU_HAB, ...ADMIN_HAB, ...MENU_COM, ...ADMIN_COM, CONTA].find((m) => m.to === pathname);
+  if (pathname.startsWith('/habitado') || pathname.startsWith('/comercio')) return [{ label: item?.label ?? '' }];
   if (pathname.startsWith('/admin')) return [{ label: 'Administração' }, { label: item?.label ?? '' }];
   return [{ label: item?.label ?? '' }];
 }
