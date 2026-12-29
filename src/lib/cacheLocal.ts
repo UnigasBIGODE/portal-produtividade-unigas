@@ -15,7 +15,7 @@ export const VERSAO_CACHE = 'p1.0.0';
 /** Dados com mais de 7 dias não são mostrados. */
 export const IDADE_MAXIMA_CACHE = 7 * 24 * 60 * 60 * 1000;
 /** Telas que não vale a pena guardar (grandes ou sensíveis). 'com' = Comércio: tem CPF/CNPJ e telefone de clientes. */
-const NAO_GUARDAR = new Set(['auditoria', 'importacoes', 'palette', 'com']);
+const NAO_GUARDAR = new Set(['auditoria', 'importacoes', 'palette', 'com', 'cas']);
 
 export const persistidor = createSyncStoragePersister({
   storage: typeof window !== 'undefined' ? window.localStorage : undefined,

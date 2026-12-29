@@ -2,7 +2,7 @@ export type Perfil = 'ADMIN' | 'USUARIO';
 export type Contrato = 'INTERIOR' | 'VALE';
 export const CONTRATOS: Contrato[] = ['INTERIOR', 'VALE'];
 
-export type Area = 'PRODUTIVIDADE' | 'HABITADO' | 'COMERCIO';
+export type Area = 'PRODUTIVIDADE' | 'HABITADO' | 'COMERCIO' | 'CASAS';
 export type PerfilHab = 'ADMIN' | 'COORDENACAO' | 'SUPERVISOR' | 'ADMINISTRATIVO' | 'ENCARREGADO' | 'LIGACAO' | 'INSTALADOR';
 
 export interface Usuario {
@@ -18,6 +18,8 @@ export interface Usuario {
   perfilHab?: PerfilHab | null;
   /** Perfil no Comércio: o mesmo do Habitado, com a área liberada à parte (null se não acessa). */
   perfilCom?: PerfilHab | null;
+  /** Acessa Casas/Ramal (equipe de medição). */
+  casas?: boolean;
   /** Inicial do encarregado no cronograma (J, F, RN, T, JR…). */
   encarregado?: string;
   /** Administrador geral (vê todas as áreas e gerencia usuários). */

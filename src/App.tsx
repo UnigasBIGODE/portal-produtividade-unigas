@@ -5,7 +5,7 @@ import { FiltrosProvider } from './context/FiltrosContext';
 import { HabitadoProvider, useHab } from './context/HabitadoContext';
 import { ComercioProvider, useCom } from './context/ComercioContext';
 import { AppLayout } from './components/layout/AppLayout';
-import { ADMIN_COM, ADMIN_HAB, MENU_COM, MENU_HAB, filtrarPerfil, inicioDaArea, inicioHabitado } from './components/layout/navegacao';
+import { ADMIN_CAS, ADMIN_COM, ADMIN_HAB, MENU_CAS, MENU_COM, MENU_HAB, filtrarPerfil, inicioDaArea, inicioHabitado } from './components/layout/navegacao';
 import type { Area } from './lib/types';
 import { AberturaPortal, TelaCarregamento } from './components/CarregandoLogo';
 import Login from './pages/Login';
@@ -47,6 +47,13 @@ const PAGINAS_COM: Record<string, ReturnType<typeof lazy>> = {
   '/comercio/importar': lazy(() => import('./pages/comercio/Importar')),
   '/comercio/codigos': lazy(() => import('./pages/comercio/Codigos')),
   '/comercio/pendencias': lazy(() => import('./pages/comercio/Pendencias')),
+};
+
+const PAGINAS_CAS: Record<string, ReturnType<typeof lazy>> = {
+  '/casas': lazy(() => import('./pages/casas/Notas')),
+  '/casas/lecoms': lazy(() => import('./pages/casas/Lecoms')),
+  '/casas/importar': lazy(() => import('./pages/casas/Importar')),
+  '/casas/pendencias': lazy(() => import('./pages/casas/Pendencias')),
 };
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -128,6 +135,12 @@ export default function App() {
             {[...MENU_COM, ...ADMIN_COM].map((m) => {
               const Pagina = PAGINAS_COM[m.to];
               return <Route key={m.to} {...(m.to === '/comercio' ? { index: true } : { path: m.to.slice('/comercio/'.length) })} element={<RotaCom to={m.to}><Pagina /></RotaCom>} />;
+            })}
+          </Route>
+          <Route path="casas" element={<RequireArea area="CASAS" />}>
+            {[...MENU_CAS, ...ADMIN_CAS].map((m) => {
+              const Pagina = PAGINAS_CAS[m.to];
+              return <Route key={m.to} {...(m.to === '/casas' ? { index: true } : { path: m.to.slice('/casas/'.length) })} element={<Pagina />} />;
             })}
           </Route>
           <Route path="conta" element={<Conta />} />

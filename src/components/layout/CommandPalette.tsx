@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useFiltros } from '@/context/FiltrosContext';
 import { norm } from '@/lib/motor';
 import { useHab } from '@/context/HabitadoContext';
-import { ADMIN, ADMIN_COM, ADMIN_HAB, MENU, MENU_COM, MENU_HAB, filtrarPerfil } from './navegacao';
+import { ADMIN, ADMIN_CAS, ADMIN_COM, ADMIN_HAB, MENU, MENU_CAS, MENU_COM, MENU_HAB, filtrarPerfil } from './navegacao';
 
 interface Item { id: string; rotulo: string; sub?: string; icone: typeof Search; ir: () => void }
 
@@ -29,7 +29,7 @@ export function CommandPalette({ aberto, fechar }: { aberto: boolean; fechar: ()
   }, [aberto]);
 
   const itens = useMemo<Item[]>(() => {
-    const paginas = [...(temArea('PRODUTIVIDADE') ? [...MENU, ...(isAdmin ? ADMIN.filter((m) => m.to !== '/admin/usuarios' || isSuper) : [])] : []), ...(temArea('HABITADO') ? filtrarPerfil([...MENU_HAB, ...ADMIN_HAB], perfilHab) : []), ...(temArea('COMERCIO') ? filtrarPerfil([...MENU_COM, ...ADMIN_COM], perfilCom) : [])].map((m) => ({ id: m.to, rotulo: m.label, sub: m.descricao, icone: m.icon, ir: () => navigate(m.to) }));
+    const paginas = [...(temArea('PRODUTIVIDADE') ? [...MENU, ...(isAdmin ? ADMIN.filter((m) => m.to !== '/admin/usuarios' || isSuper) : [])] : []), ...(temArea('HABITADO') ? filtrarPerfil([...MENU_HAB, ...ADMIN_HAB], perfilHab) : []), ...(temArea('COMERCIO') ? filtrarPerfil([...MENU_COM, ...ADMIN_COM], perfilCom) : []), ...(temArea('CASAS') ? [...MENU_CAS, ...ADMIN_CAS] : [])].map((m) => ({ id: m.to, rotulo: m.label, sub: m.descricao, icone: m.icon, ir: () => navigate(m.to) }));
     const gs = new Set<string>(), cs = new Set<string>();
     dados?.notas.forEach((n) => { gs.add(n.g); cs.add(n.ci); });
     const gasistas = [...gs].map((g) => ({ id: 'g:' + g, rotulo: g, sub: 'Gasista · abrir no ranking', icone: User, ir: () => { setF({ g }); navigate('/gasistas'); } }));

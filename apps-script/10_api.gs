@@ -66,6 +66,11 @@ var ACOES = {
   comSalvarObra: { com: ['ADMIN', 'SUPERVISOR', 'ADMINISTRATIVO'], fn: function (u, p) { return acaoComSalvarObra_(u, p); } },
   comSalvarEtapa: { com: ['ADMIN', 'SUPERVISOR', 'ADMINISTRATIVO'], fn: function (u, p) { return acaoComSalvarEtapa_(u, p); } },
   comSalvarCodigos: { com: ['ADMIN'], fn: function (u, p) { return acaoComSalvarCodigos_(u, p); } },
+  // Casas/Ramal: só a equipe de medição (área marcada no cadastro) e os admins gerais
+  casDados: { cas: true, fn: function (u, p) { return acaoCasDados_(u, p); } },
+  casImportar: { cas: true, fn: function (u, p) { return acaoCasImportar_(u, p); } },
+  casSalvar: { cas: true, fn: function (u, p) { return acaoCasSalvar_(u, p); } },
+  casResolver: { cas: true, fn: function (u, p) { return acaoCasResolver_(u, p); } },
   comResolverPendencia: { com: ['ADMIN', 'SUPERVISOR'], fn: function (u, p) { return acaoComResolverPendencia_(u, p); } },
 };
 
@@ -89,6 +94,7 @@ function doPost(e) {
       if (acao.area && areasDe_(usuario).indexOf(acao.area) < 0) return json_({ ok: false, error: 'Seu acesso não inclui esta área do portal.', code: 'SEM_PERMISSAO' });
       if (acao.hab && !podeHab_(usuario, acao.hab)) return json_({ ok: false, error: 'Seu perfil no Habitado não permite fazer isso.', code: 'SEM_PERMISSAO' });
       if (acao.com && !podeCom_(usuario, acao.com)) return json_({ ok: false, error: 'Seu perfil no Comércio não permite fazer isso.', code: 'SEM_PERMISSAO' });
+      if (acao.cas && areasDe_(usuario).indexOf('CASAS') < 0) return json_({ ok: false, error: 'Só a equipe de medição acessa Casas/Ramal.', code: 'SEM_PERMISSAO' });
     }
     var data = acao.fn(usuario, req.payload || {}, req.token);
     return json_({ ok: true, data: data });
@@ -121,6 +127,7 @@ function usuarioPublico_(u) {
     areas: areasDe_(u),
     perfilHab: perfilHabDe_(u),
     perfilCom: perfilComDe_(u),
+    casas: areasDe_(u).indexOf('CASAS') >= 0 || undefined,
     encarregado: String(u.encarregado || '').trim().toUpperCase() || undefined,
   };
 }

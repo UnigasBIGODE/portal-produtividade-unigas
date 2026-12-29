@@ -26,7 +26,7 @@ interface Form {
   super?: boolean;
 }
 const VAZIO: Form = { nome: '', email: '', perfil: 'USUARIO', contratos: ['INTERIOR', 'VALE'], ativo: true, senha: '', areas: [], perfilHab: '', encarregado: '' };
-const TODAS_AREAS: Area[] = ['PRODUTIVIDADE', 'HABITADO', 'COMERCIO'];
+const TODAS_AREAS: Area[] = ['PRODUTIVIDADE', 'HABITADO', 'COMERCIO', 'CASAS'];
 /** Áreas que usam o perfil do Habitado (mesmos perfis, liberação à parte). */
 const usaPerfilHab = (areas: Area[]) => areas.includes('HABITADO') || areas.includes('COMERCIO');
 const DESCR_PERFIL: Record<PerfilHab, string> = {
@@ -106,8 +106,8 @@ export default function Usuarios() {
                     <span className="inline-flex flex-wrap gap-1">
                       {(u.areas ?? ['PRODUTIVIDADE']).map((a) => {
                         const pf = a === 'COMERCIO' ? u.perfilCom : u.perfilHab;
-                        const admin = a === 'PRODUTIVIDADE' ? u.perfil === 'ADMIN' : pf === 'ADMIN';
-                        const rot = a === 'PRODUTIVIDADE' ? (admin ? 'Administrador' : 'Usuário') : pf ? `${ROTULO_PERFIL_HAB[pf]}${u.encarregado ? ` (${u.encarregado})` : ''}` : 'sem perfil';
+                        const admin = a === 'CASAS' ? false : a === 'PRODUTIVIDADE' ? u.perfil === 'ADMIN' : pf === 'ADMIN';
+                        const rot = a === 'CASAS' ? 'Equipe de medição' : a === 'PRODUTIVIDADE' ? (admin ? 'Administrador' : 'Usuário') : pf ? `${ROTULO_PERFIL_HAB[pf]}${u.encarregado ? ` (${u.encarregado})` : ''}` : 'sem perfil';
                         return (
                           <Badge key={a} tom={admin ? 'brand' : 'neutral'}>
                             {admin && <ShieldCheck className="h-3 w-3" />} {AREAS_INFO[a].curto} · {rot}

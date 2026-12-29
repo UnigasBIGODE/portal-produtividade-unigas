@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Car, Store,
+import { ArrowLeftRight, Car, FileCheck2, House, Store,
   BadgeDollarSign, Bell, Building, ClipboardPen, DoorOpen, Building2, ClipboardList, Columns3, Contact, Flame, Gauge, HardHat, LayoutDashboard, Link2, ListChecks, MapPin, MapPinned, PlugZap, Receipt, SlidersHorizontal, Upload, UserCog, Users, UsersRound, Wallet,
 } from 'lucide-react';
 import type { Area, PerfilHab } from '@/lib/types';
@@ -17,6 +17,7 @@ export const AREAS_INFO: Record<Area, { rotulo: string; curto: string; inicio: s
   PRODUTIVIDADE: { rotulo: 'AT', curto: 'AT', inicio: '/', icon: Gauge, descricao: 'Gasistas, notas EXEC/NEXEC, custos e receita' },
   HABITADO: { rotulo: 'Habitado (Prédios)', curto: 'Habitado', inicio: '/habitado', icon: Building2, descricao: 'Obras, etapas, medição (BM) e ligações' },
   COMERCIO: { rotulo: 'Comércio', curto: 'Comércio', inicio: '/comercio', icon: Store, descricao: 'Processos da Comgás, etapas e Carteira' },
+  CASAS: { rotulo: 'Casas/Ramal', curto: 'Casas/Ramal', inicio: '/casas', icon: House, descricao: 'Medição de Ramal, Interna e Ligação' },
 };
 
 export const MENU: ItemNav[] = [
@@ -59,6 +60,15 @@ export const ADMIN_COM: ItemNav[] = [
   { to: '/comercio/pendencias', label: 'A confirmar', icon: ClipboardList, descricao: 'O que a importação não conseguiu interpretar', perfis: ['ADMIN', 'SUPERVISOR'] },
 ];
 
+export const MENU_CAS: ItemNav[] = [
+  { to: '/casas', label: 'Notas', icon: House, end: true, descricao: 'Ramal, Interna e Ligação: o que dá para medir, o que foi medido e pago' },
+  { to: '/casas/lecoms', label: 'Lecoms', icon: FileCheck2, descricao: 'Andamento e valor de cada medição' },
+];
+export const ADMIN_CAS: ItemNav[] = [
+  { to: '/casas/importar', label: 'Importar planilhas', icon: Upload, descricao: 'Programação, medição, SAP, GESC e controle de Lecom' },
+  { to: '/casas/pendencias', label: 'A confirmar', icon: ClipboardList, descricao: 'IDs trocados, Lecoms que não batem e serviços repetidos' },
+];
+
 export const ADMIN: ItemNav[] = [
   { to: '/admin/importar', label: 'Importar dados', icon: Upload, descricao: 'Notas e custos (Excel, CSV ou colar)' },
   { to: '/admin/gasistas', label: 'Gasistas e contratos', icon: UsersRound, descricao: 'Contrato de cada gasista (INTERIOR ou VALE)' },
@@ -76,7 +86,7 @@ export const USUARIOS_NAV = ADMIN.find((m) => m.to === '/admin/usuarios')!;
 export const CONTA: ItemNav = { to: '/conta', label: 'Configurações da conta', icon: UserCog };
 
 export function areaDaRota(pathname: string): Area {
-  return pathname.startsWith('/habitado') ? 'HABITADO' : pathname.startsWith('/comercio') ? 'COMERCIO' : 'PRODUTIVIDADE';
+  return pathname.startsWith('/habitado') ? 'HABITADO' : pathname.startsWith('/comercio') ? 'COMERCIO' : pathname.startsWith('/casas') ? 'CASAS' : 'PRODUTIVIDADE';
 }
 
 export function filtrarPerfil(itens: ItemNav[], perfil: PerfilHab | null) {
@@ -96,8 +106,8 @@ export function inicioDaArea(a: Area, perfilHab: PerfilHab | null) {
 /** Trilha de navegação (breadcrumb) a partir da rota. */
 export function trilha(pathname: string): { label: string; to?: string }[] {
   if (pathname === '/') return [{ label: 'Visão geral' }];
-  const item = [...MENU, ...ADMIN, ...MENU_HAB, ...ADMIN_HAB, ...MENU_COM, ...ADMIN_COM, CONTA].find((m) => m.to === pathname);
-  if (pathname.startsWith('/habitado') || pathname.startsWith('/comercio')) return [{ label: item?.label ?? '' }];
+  const item = [...MENU, ...ADMIN, ...MENU_HAB, ...ADMIN_HAB, ...MENU_COM, ...ADMIN_COM, ...MENU_CAS, ...ADMIN_CAS, CONTA].find((m) => m.to === pathname);
+  if (pathname.startsWith('/habitado') || pathname.startsWith('/comercio') || pathname.startsWith('/casas')) return [{ label: item?.label ?? '' }];
   if (pathname.startsWith('/admin')) return [{ label: 'Administração' }, { label: item?.label ?? '' }];
   return [{ label: item?.label ?? '' }];
 }

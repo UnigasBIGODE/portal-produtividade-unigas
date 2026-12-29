@@ -120,9 +120,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function areasDo(u: Usuario | null | undefined): Area[] {
   if (!u) return [];
-  // Comércio só aparece quando o servidor já devolve o perfil da área (Apps Script atualizado)
-  if (u.super) return u.perfilCom ? ['PRODUTIVIDADE', 'HABITADO', 'COMERCIO'] : ['PRODUTIVIDADE', 'HABITADO'];
-  if (u.areas?.length) return u.areas.filter((a) => a !== 'COMERCIO' || !!u.perfilCom);
+  // Comércio e Casas/Ramal só aparecem quando o servidor já devolve o perfil da área (Apps Script atualizado)
+  const tem = (a: Area) => (a === 'COMERCIO' ? !!u.perfilCom : a === 'CASAS' ? !!u.casas : true);
+  if (u.super) return (['PRODUTIVIDADE', 'HABITADO', 'COMERCIO', 'CASAS'] as Area[]).filter(tem);
+  if (u.areas?.length) return u.areas.filter(tem);
   return ['PRODUTIVIDADE'];
 }
 

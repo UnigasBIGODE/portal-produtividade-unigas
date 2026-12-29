@@ -9,6 +9,7 @@ var USUARIOS_SEED = [
   { nome: 'Gestor Vale', email: 'vale@unigas.demo', perfil: 'USUARIO', contratos: 'VALE' },
   { nome: 'Habitado Coordenação', email: 'coordenacao@unigas.demo', perfil: 'USUARIO', contratos: '', areas: 'HABITADO', perfil_hab: 'COORDENACAO', rotulo: 'Habitado – Coordenação' },
   { nome: 'Habitado Encarregado', email: 'encarregado@unigas.demo', perfil: 'USUARIO', contratos: '', areas: 'HABITADO', perfil_hab: 'ENCARREGADO', encarregado: 'J', rotulo: 'Habitado – Encarregado (J)' },
+  { nome: 'Equipe de Medição', email: 'medicao@unigas.demo', perfil: 'USUARIO', contratos: '', areas: 'CASAS', perfil_hab: '', rotulo: 'Casas/Ramal – Medição' },
   { nome: 'Comércio Supervisor', email: 'supervisor@unigas.demo', perfil: 'USUARIO', contratos: '', areas: 'COMERCIO', perfil_hab: 'SUPERVISOR', rotulo: 'Comércio – Supervisor' },
   { nome: 'Comércio Administrativo', email: 'administrativo@unigas.demo', perfil: 'USUARIO', contratos: '', areas: 'COMERCIO', perfil_hab: 'ADMINISTRATIVO', rotulo: 'Comércio – Administrativo' },
 ];

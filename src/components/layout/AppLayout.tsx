@@ -15,7 +15,7 @@ import { Logo } from '../Logo';
 import { Avatar } from '../Avatar';
 import { Badge, Button, Dialog } from '../ui';
 import { cn } from '@/lib/utils';
-import { ADMIN, ADMIN_COM, ADMIN_HAB, AREAS_INFO, CONTA, MENU, MENU_COM, MENU_HAB, USUARIOS_NAV, areaDaRota, filtrarPerfil, inicioDaArea, trilha, type ItemNav } from './navegacao';
+import { ADMIN, ADMIN_CAS, ADMIN_COM, ADMIN_HAB, AREAS_INFO, CONTA, MENU, MENU_CAS, MENU_COM, MENU_HAB, USUARIOS_NAV, areaDaRota, filtrarPerfil, inicioDaArea, trilha, type ItemNav } from './navegacao';
 import type { Area, PerfilHab } from '@/lib/types';
 
 export const ROTULO_PERFIL_HAB: Record<PerfilHab, string> = { ADMIN: 'Administrador', COORDENACAO: 'Coordenação', SUPERVISOR: 'Supervisor', ADMINISTRATIVO: 'Administrativo', ENCARREGADO: 'Encarregado', LIGACAO: 'Ligação', INSTALADOR: 'Instalador' };
@@ -216,8 +216,8 @@ function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boo
   const { perfil: perfilCom } = useCom();
   const navigate = useNavigate();
   const area = useAreaAtual();
-  const menuPrincipal = area === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab) : area === 'COMERCIO' ? filtrarPerfil(MENU_COM, perfilCom) : MENU;
-  const menuAdmin = area === 'HABITADO' ? [...filtrarPerfil(ADMIN_HAB, perfilHab), ...(isSuper ? [USUARIOS_NAV] : [])] : area === 'COMERCIO' ? [...filtrarPerfil(ADMIN_COM, perfilCom), ...(isSuper ? [USUARIOS_NAV] : [])] : isAdmin ? ADMIN.filter((m) => m !== USUARIOS_NAV || isSuper) : isSuper ? [USUARIOS_NAV] : [];
+  const menuPrincipal = area === 'HABITADO' ? filtrarPerfil(MENU_HAB, perfilHab) : area === 'COMERCIO' ? filtrarPerfil(MENU_COM, perfilCom) : area === 'CASAS' ? MENU_CAS : MENU;
+  const menuAdmin = area === 'HABITADO' ? [...filtrarPerfil(ADMIN_HAB, perfilHab), ...(isSuper ? [USUARIOS_NAV] : [])] : area === 'COMERCIO' ? [...filtrarPerfil(ADMIN_COM, perfilCom), ...(isSuper ? [USUARIOS_NAV] : [])] : area === 'CASAS' ? [...ADMIN_CAS, ...(isSuper ? [USUARIOS_NAV] : [])] : isAdmin ? ADMIN.filter((m) => m !== USUARIOS_NAV || isSuper) : isSuper ? [USUARIOS_NAV] : [];
   const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -236,7 +236,7 @@ function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boo
   };
   if (!usuario) return null;
   const r = desktop && recolhido;
-  const areasTxt = area === 'HABITADO' ? `${perfilHab ? ROTULO_PERFIL_HAB[perfilHab] : ''}${sigla ? ` · ${sigla}` : ''}` : area === 'COMERCIO' ? (perfilCom ? ROTULO_PERFIL_HAB[perfilCom] : '') : usuario.contratos.join(' · ');
+  const areasTxt = area === 'HABITADO' ? `${perfilHab ? ROTULO_PERFIL_HAB[perfilHab] : ''}${sigla ? ` · ${sigla}` : ''}` : area === 'COMERCIO' ? (perfilCom ? ROTULO_PERFIL_HAB[perfilCom] : '') : area === 'CASAS' ? 'Equipe de medição' : usuario.contratos.join(' · ');
 
   return (
     <HoverMenu.Provider value={{ hover: hoverMenu, setHover: definirHover }}>
@@ -300,7 +300,7 @@ function Sidebar({ aberto, fechar, recolhido, alternarRecolhido }: { aberto: boo
           {!r && (
             <div className="min-w-0">
               <p className="truncate text-[14px] font-semibold">{usuario.nome}</p>
-              {isSuper || (area === 'PRODUTIVIDADE' ? isAdmin : (area === 'COMERCIO' ? perfilCom : perfilHab) === 'ADMIN') ? (
+              {isSuper || (area === 'PRODUTIVIDADE' ? isAdmin : area === 'CASAS' ? false : (area === 'COMERCIO' ? perfilCom : perfilHab) === 'ADMIN') ? (
                 <Badge tom="brand" className="mt-0.5 px-2 py-0 text-[11px]">
                   <ShieldCheck className="h-3 w-3" /> {isSuper ? 'Admin geral' : 'Admin'}
                 </Badge>
