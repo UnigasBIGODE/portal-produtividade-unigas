@@ -32,7 +32,7 @@ export default function EtapasCom() {
         actions={
           <>
             <VerComoCom />
-            <BotoesExportar nome="comercio-etapas" abas={() => [{ nome: 'Etapas', linhas: linhas.map((l) => ({ 'Processo ID': l.o.id, Cliente: l.o.cliente, Endereço: enderecoCom(l.o), Cidade: l.o.cidade, 'Situação Comgás': l.o.sit, 'Etapa atual': l.rotuloAtual, 'Dias parada': l.dias, ...Object.fromEntries(ETAPAS_COM.map((e) => [e.r, `${ROTULO_ESTADO[l.etapas[e.k].s]}${l.etapas[e.k].data ? ' ' + fmtD(l.etapas[e.k].data) : ''}`])) })) }]} />
+            <BotoesExportar nome="comercio-etapas" abas={() => [{ nome: 'Etapas', linhas: linhas.map((l) => ({ 'Processo ID': l.o.id, Cliente: l.o.cliente, Endereço: enderecoCom(l.o), Cidade: l.o.cidade, Região: l.o.regiao, 'Situação Comgás': l.o.sit, 'Etapa atual': l.rotuloAtual, 'Dias parada': l.dias, ...Object.fromEntries(ETAPAS_COM.map((e) => [e.r, `${ROTULO_ESTADO[l.etapas[e.k].s]}${l.etapas[e.k].data ? ' ' + fmtD(l.etapas[e.k].data) : ''}`])) })) }]} />
           </>
         }
       />

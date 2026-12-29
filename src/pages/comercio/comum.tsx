@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Layers, MapPin, RotateCcw, Search, Store, Upload } from 'lucide-react';
+import { Eye, Layers, Map as Mapa, MapPin, RotateCcw, Search, Store, Upload } from 'lucide-react';
 import { useCom } from '@/context/ComercioContext';
 import { mensagemErro } from '@/lib/api';
 import type { PerfilHab } from '@/lib/types';
@@ -63,6 +63,9 @@ export function EstadoCom({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** INTERIOR → Interior; RMSP explicada por extenso. */
+export const rotuloRegiao = (r: string) => (r === 'RMSP' ? 'Grande São Paulo (RMSP)' : r.charAt(0) + r.slice(1).toLowerCase());
+
 type Ver = 'abertas' | 'ligadas' | 'todas';
 /** Filtros das telas de Obras e Etapas. As ligadas começam ocultas. */
 export function useFiltrosCom() {
@@ -72,23 +75,28 @@ export function useFiltrosCom() {
   const [etapa, setEtapa] = useState('');
   const [tipo, setTipo] = useState('');
   const [cidade, setCidade] = useState('');
-  const cont = useMemo(() => ({ abertas: obras.filter((x) => !x.ligada).length, ligadas: obras.filter((x) => x.ligada).length }), [obras]);
-  const cidades = useMemo(() => [...new Set(obras.map((x) => x.o.cidade).filter(Boolean))].sort(), [obras]);
+  const [regiao, setRegiao] = useState('');
+  // só há o que filtrar quando mais de uma região foi importada
+  const regioes = useMemo(() => [...new Set(obras.map((x) => x.o.regiao).filter(Boolean))].sort(), [obras]);
+  const reg = regioes.includes(regiao) ? regiao : '';
+  const base = useMemo(() => (reg ? obras.filter((x) => x.o.regiao === reg) : obras), [obras, reg]);
+  const cont = useMemo(() => ({ abertas: base.filter((x) => !x.ligada).length, ligadas: base.filter((x) => x.ligada).length }), [base]);
+  const cidades = useMemo(() => [...new Set(base.map((x) => x.o.cidade).filter(Boolean))].sort(), [base]);
   const linhas = useMemo<ObraCalc[]>(() => {
     const t = norm(busca);
-    return obras.filter((x) => {
+    return base.filter((x) => {
       if (ver === 'abertas' ? x.ligada : ver === 'ligadas' ? !x.ligada : false) return false;
       if (etapa && (etapa === 'FORA' ? !x.fora : etapa === '?' ? !!x.trad : x.atual !== etapa)) return false;
       if (tipo && (tipo === '?' ? x.tipo !== '' : x.tipo !== tipo)) return false;
       if (cidade && x.o.cidade !== cidade) return false;
       return !t || norm(`${x.o.id} ${x.o.cliente} ${x.o.endereco} ${x.o.numero} ${x.o.notaControle} ${x.o.or} ${x.o.infra}`).includes(t);
     });
-  }, [obras, ver, busca, etapa, tipo, cidade]);
-  const algum = busca || etapa || tipo || cidade;
+  }, [base, ver, busca, etapa, tipo, cidade]);
+  const algum = busca || etapa || tipo || cidade || reg;
   const barra = (
     <div className="no-print mb-6 space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Pills value={ver} onChange={setVer} itens={[{ value: 'abertas', label: 'Em aberto', count: cont.abertas }, { value: 'ligadas', label: 'Já ligadas', count: cont.ligadas }, { value: 'todas', label: 'Todas', count: obras.length }]} />
+        <Pills value={ver} onChange={setVer} itens={[{ value: 'abertas', label: 'Em aberto', count: cont.abertas }, { value: 'ligadas', label: 'Já ligadas', count: cont.ligadas }, { value: 'todas', label: 'Todas', count: base.length }]} />
         <div className="relative min-w-[260px] flex-1 sm:max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Endereço, Processo ID ou cliente" className="h-10 rounded-full pl-9 text-[14px]" />
@@ -105,11 +113,17 @@ export function useFiltrosCom() {
           <option value="">Todos os tipos</option>
           {(Object.keys(ROTULO_TIPO_COM) as TipoCom[]).map((t) => <option key={t || '?'} value={t || '?'}>{ROTULO_TIPO_COM[t]}</option>)}
         </Select>
+        {regioes.length > 1 && (
+          <Select value={reg} onChange={(e) => { setRegiao(e.target.value); setCidade(''); }} icone={<Mapa className="h-4 w-4" />} ativo={!!reg} className={`${CLS} min-w-[180px]`}>
+            <option value="">Todas as regiões</option>
+            {regioes.map((r) => <option key={r} value={r}>{rotuloRegiao(r)}</option>)}
+          </Select>
+        )}
         <Select value={cidade} onChange={(e) => setCidade(e.target.value)} icone={<MapPin className="h-4 w-4" />} ativo={!!cidade} className={`${CLS} min-w-[170px]`}>
           <option value="">Todas as cidades</option>
           {cidades.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
-        {algum && <Button variant="ghost" size="sm" onClick={() => { setBusca(''); setEtapa(''); setTipo(''); setCidade(''); }}><RotateCcw className="h-3.5 w-3.5" /> Limpar</Button>}
+        {algum && <Button variant="ghost" size="sm" onClick={() => { setBusca(''); setEtapa(''); setTipo(''); setCidade(''); setRegiao(''); }}><RotateCcw className="h-3.5 w-3.5" /> Limpar</Button>}
       </div>
     </div>
   );
